@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 42 27% 97%;
+    --foreground: 155 8% 14%;
+    --card: 0 0% 100%;
+    --card-foreground: 155 8% 14%;
+    --primary: 333 25% 31%;
+    --primary-foreground: 36 33% 97%;
+    --secondary: 38 24% 92%;
+    --secondary-foreground: 155 8% 18%;
+    --muted: 40 16% 93%;
+    --muted-foreground: 150 5% 43%;
+    --accent: 337 22% 94%;
+    --accent-foreground: 333 25% 29%;
+    --destructive: 0 63% 43%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 36 16% 85%;
+    --input: 36 16% 82%;
+    --ring: 333 25% 38%;
+    --radius: 0.75rem;
+    --font-editorial: "Iowan Old Style", "Baskerville", "Palatino Linotype", Georgia, serif;
+  }
+
+  * { @apply border-border; }
+  html { scroll-behavior: smooth; }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01" on, "cv11" on;
+  }
+  h1, h2, .font-editorial {
+    font-family: var(--font-editorial);
+    font-weight: 500;
+    letter-spacing: -0.035em;
+  }
+  ::selection { background: hsl(var(--primary) / 0.16); color: hsl(var(--foreground)); }
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+}
+
+@layer components {
+  .eyebrow { @apply text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground; }
+  .editorial-panel {
+    background:
+      radial-gradient(ellipse at 12% 10%, hsl(36 38% 91% / 0.72), transparent 42%),
+      linear-gradient(145deg, hsl(40 30% 97%), hsl(35 26% 91%));
+  }
+}

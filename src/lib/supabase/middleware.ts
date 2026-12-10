@@ -1,0 +1,96 @@
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { getPublicEnv } from "@/lib/env";
+
+const PROTECTED_PREFIXES = ["/onboarding", "/dashboard"];
+const AUTH_PREFIXES = ["/login", "/signup"];
+
+/**
+ * Extracts a candidate tenant slug only from server-inspected URL path or subdomain.
+ * Any client-supplied x-tenant-* headers are stripped before forwarding.
+ */
+function resolveCandidateTenantSlug(request: NextRequest, rootDomain: string): string | null {
+  const pathname = request.nextUrl.pathname;
+  const dashboardMatch = /^\/dashboard\/([a-z0-9][a-z0-9-]{1,46}[a-z0-9])(?:\/|$)/.exec(pathname);
+  if (dashboardMatch?.[1]) {
+    return dashboardMatch[1];
+  }
+
+  const host = (request.headers.get("host") ?? "").toLowerCase();
+  const normalizedRoot = rootDomain.toLowerCase();
+  if (host && host !== normalizedRoot && host.endsWith(`.${normalizedRoot}`)) {
+    const subdomain = host.slice(0, -(normalizedRoot.length + 1));
+    if (/^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$/.test(subdomain) && subdomain !== "www") {
+      return subdomain;
+    }
+  }
+
+  return null;
+}
+
+export async function updateSession(request: NextRequest) {
+  const env = getPublicEnv();
+
+  // Strip untrusted client-supplied tenant headers before forwarding downstream
+  const sanitizedHeaders = new Headers(request.headers);
+  for (const key of Array.from(sanitizedHeaders.keys())) {
+    if (key.toLowerCase().startsWith("x-tenant-")) {
+      sanitizedHeaders.delete(key);
+    }
+  }
+
+  const candidateSlug = resolveCandidateTenantSlug(request, env.NEXT_PUBLIC_ROOT_DOMAIN);
+  if (candidateSlug) {
+    sanitizedHeaders.set("x-tenant-candidate-slug", candidateSlug);
+  }
+
+  let response = NextResponse.next({
+    request: { headers: sanitizedHeaders },
+  });
+
+  const supabase = createServerClient(
+    env.NEXT_PUBLIC_SUPABASE_URL,
+    env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          response = NextResponse.next({
+            request: { headers: sanitizedHeaders },
+          });
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options),
+          );
+        },
+      },
+    },
+  );
+
+  // Always verify session via getUser() rather than trusting unverified cookie claims
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const pathname = request.nextUrl.pathname;
+  const isProtected = PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const isAuthPage = AUTH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+
+  if (isProtected && !user) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.searchParams.set("redirectTo", pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  if (isAuthPage && user) {
+    const onboardingUrl = request.nextUrl.clone();
+    onboardingUrl.pathname = "/onboarding";
+    onboardingUrl.search = "";
+    return NextResponse.redirect(onboardingUrl);
+  }
+
+  return response;
+}
