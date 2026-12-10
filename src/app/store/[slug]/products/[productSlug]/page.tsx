@@ -1,0 +1,53 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ProductGallery } from "@/components/storefront/product-gallery";
+import { AddToCartButton } from "@/components/storefront/add-to-cart-button";
+import { StorefrontLayout } from "@/components/storefront/storefront-layout";
+import { formatStorePrice } from "@/components/storefront/product-card";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { StorefrontService } from "@/services/storefront.service";
+
+export default async function StorefrontProductPage({
+  params,
+}: {
+  params: Promise<{ slug: string; productSlug: string }>;
+}) {
+  const { slug, productSlug } = await params;
+  const supabase = await createServerSupabaseClient();
+  const store = await StorefrontService.resolveStore(supabase, slug);
+  if (!store) notFound();
+
+  const [collections, product] = await Promise.all([
+    StorefrontService.listCollections(supabase, store.id),
+    StorefrontService.getProductBySlug(supabase, store.id, productSlug),
+  ]);
+  if (!product) notFound();
+
+  return (
+    <StorefrontLayout store={store} collections={collections}>
+      <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12">
+        <nav className="mb-7 text-xs uppercase tracking-[0.12em] text-muted-foreground" aria-label="Breadcrumb">
+          <Link href={`/store/${store.slug}`} className="hover:text-primary">{store.name}</Link><span className="mx-2">/</span><span>{product.name}</span>
+        </nav>
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(20rem,0.8fr)] lg:gap-16">
+          <ProductGallery name={product.name} images={product.images} />
+          <section className="lg:sticky lg:top-28">
+            {product.collections.length ? <p className="eyebrow">{product.collections.map((collection, index) => <span key={collection.slug}>{index ? " · " : ""}<Link href={`/store/${store.slug}/collections/${collection.slug}`} className="hover:text-primary">{collection.name}</Link></span>)}</p> : <p className="eyebrow">{store.name}</p>}
+            <h1 className="mt-4 font-editorial text-4xl leading-tight sm:text-5xl">{product.name}</h1>
+            <p className="mt-5 text-lg font-medium tabular-nums">{formatStorePrice(product.price, store.currency)}</p>
+            <div className="mt-6 flex items-center gap-2 text-sm">
+              <span className={`h-2 w-2 rounded-full ${product.inventory_quantity > 0 ? "bg-emerald-700" : "bg-muted-foreground"}`} aria-hidden="true" />
+              <span>{product.inventory_quantity > 0 ? "In stock" : "Currently unavailable"}</span>
+            </div>
+            <div className="mt-8 border-y border-border/80 py-5">
+              <p className="eyebrow">Product details</p>
+              <p className="mt-3 whitespace-pre-line text-sm leading-7 text-muted-foreground">{product.description || "No product description has been provided."}</p>
+              <p className="mt-5 text-xs text-muted-foreground">SKU <span className="ml-2 font-medium tracking-wide text-foreground">{product.sku}</span></p>
+            </div>
+            <AddToCartButton storeSlug={store.slug} productId={product.id} availableQuantity={product.inventory_quantity} />
+          </section>
+        </div>
+      </div>
+    </StorefrontLayout>
+  );
+}
