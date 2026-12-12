@@ -36,8 +36,11 @@
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.2",
     "vitest": "^3.0.8"
+<<<<<<< HEAD
   },
   "allowScripts": {
     "esbuild@0.28.2": true
+=======
+>>>>>>> origin/main
   }
 }
