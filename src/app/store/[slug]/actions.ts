@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { AppError } from "@/domain/common/errors";
-import { getPublicEnv } from "@/lib/env";
+import { getAppUrl } from "@/lib/env";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getOrCreateCartSessionToken, readCartSessionToken } from "@/services/cart-session";
 import { CommerceService } from "@/services/commerce.service";
@@ -115,7 +115,7 @@ export async function initiateOrderPaymentAction(
       return { error: "Your verified order session has expired. Reopen your order lookup link." };
     }
     const supabase = await createServerSupabaseClient();
-    const { NEXT_PUBLIC_APP_URL } = getPublicEnv();
+    const NEXT_PUBLIC_APP_URL = getAppUrl();
     const outcome = await PaymentService.initiateOrderPayment({
       supabase,
       tenantSlug: slug,

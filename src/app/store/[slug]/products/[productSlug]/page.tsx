@@ -6,7 +6,7 @@ import { ProductGallery } from "@/components/storefront/product-gallery";
 import { AddToCartButton } from "@/components/storefront/add-to-cart-button";
 import { StorefrontLayout } from "@/components/storefront/storefront-layout";
 import { formatStorePrice } from "@/components/storefront/product-card";
-import { getPublicEnv } from "@/lib/env";
+import { getAppUrl } from "@/lib/env";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { StorefrontService } from "@/services/storefront.service";
 
@@ -22,7 +22,7 @@ export async function generateMetadata({
   const product = await StorefrontService.getProductBySlug(supabase, store.id, productSlug);
   if (!product) return { title: store.name };
 
-  const { NEXT_PUBLIC_APP_URL } = getPublicEnv();
+  const NEXT_PUBLIC_APP_URL = getAppUrl();
   const canonical = `${NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/store/${store.slug}/products/${product.slug}`;
   return {
     title: `${product.name} | ${store.name}`,

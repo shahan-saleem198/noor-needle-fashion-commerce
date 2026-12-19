@@ -3,8 +3,14 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { sanitizeRedirectPath } from "@/lib/auth/redirects";
-import { getPublicEnv } from "@/lib/env";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+
+function getAppOrigin(): string {
+  return (
+    process.env.NEXT_PUBLIC_APP_URL ??
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")
+  ).replace(/\/$/, "");
+}
 
 export interface AuthActionState {
   error?: string;
@@ -88,14 +94,14 @@ export async function signUpAction(
   }
 
   const safeNext = sanitizeRedirectPath(parsed.data.redirectTo, "/onboarding");
-  const env = getPublicEnv();
+  const appOrigin = getAppOrigin();
   const supabase = await createServerSupabaseClient();
 
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: `${env.NEXT_PUBLIC_APP_URL}/auth/callback?next=${encodeURIComponent(safeNext)}`,
+      emailRedirectTo: `${appOrigin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
       data: {
         full_name: parsed.data.fullName,
       },
@@ -127,11 +133,11 @@ export async function requestPasswordResetAction(
     return { error: parsed.error.issues[0]?.message ?? "Enter a valid email address" };
   }
 
-  const env = getPublicEnv();
+  const appOrigin = getAppOrigin();
   const supabase = await createServerSupabaseClient();
 
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${env.NEXT_PUBLIC_APP_URL}/auth/callback?next=${encodeURIComponent("/reset-password")}`,
+    redirectTo: `${appOrigin}/auth/callback?next=${encodeURIComponent("/reset-password")}`,
   });
 
   if (error) {

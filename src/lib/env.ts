@@ -37,3 +37,18 @@ export function getPublicEnv(): PublicEnv {
   }
   return cachedPublicEnv;
 }
+
+/**
+ * Returns the canonical public app URL without requiring legacy Supabase env vars.
+ */
+export function getAppUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL;
+  if (configured && configured.trim().length > 0) {
+    return configured.trim().replace(/\/$/, "");
+  }
+  const vercelUrl = process.env.VERCEL_URL;
+  if (vercelUrl && vercelUrl.trim().length > 0) {
+    return `https://${vercelUrl.trim().replace(/^https?:\/\//, "").replace(/\/$/, "")}`;
+  }
+  return "http://localhost:3000";
+}

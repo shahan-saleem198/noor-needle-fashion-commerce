@@ -10,7 +10,7 @@ import {
 } from "@/domain/commerce/payment-provider";
 import { hasPermission } from "@/domain/tenant/rbac";
 import { requireTenantContext } from "@/lib/auth/tenant-context";
-import { getPublicEnv } from "@/lib/env";
+import { getAppUrl } from "@/lib/env";
 import {
   AUTH_EMAIL_DELEGATION_NOTE,
   getEmailNotificationStatus,
@@ -29,7 +29,7 @@ export default async function StoreSettingsPage({ params }: StoreSettingsPagePro
   const { supabase, tenant, role } = await requireTenantContext(slug);
   const canUpdate = hasPermission(role, "tenant:update");
   const probe = await TenantService.probeExtendedSettingsAvailability(supabase, tenant.id);
-  const { NEXT_PUBLIC_APP_URL } = getPublicEnv();
+  const NEXT_PUBLIC_APP_URL = getAppUrl();
   const canonicalStoreUrl = `${NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/store/${tenant.slug}`;
 
   return (

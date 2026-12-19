@@ -1,7 +1,10 @@
+import { neon } from "@neondatabase/serverless";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { sanitizeRedirectPath } from "@/lib/auth/redirects";
 import { parsePublicEnv, type PublicEnv } from "@/lib/env";
+import { getNeonDatabaseUrl, SESSION_COOKIE_NAME } from "@/lib/neon/config";
+import { sha256Hex } from "@/lib/neon/crypto";
 
 const PROTECTED_PREFIXES = ["/onboarding", "/dashboard", "/account", "/admin"];
 const AUTH_PREFIXES = ["/login", "/signup"];
@@ -37,8 +40,27 @@ function tryReadPublicEnv(): PublicEnv | null {
   }
 }
 
+async function verifyNeonSession(request: NextRequest, dbUrl: string): Promise<boolean> {
+  const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  if (!token || token.length < 32) {
+    return false;
+  }
+  try {
+    const sqlClient = neon(dbUrl);
+    const tokenHash = await sha256Hex(token);
+    const rows = (await sqlClient.query(
+      `SELECT 1 AS ok FROM public.app_sessions WHERE token_hash = $1 AND expires_at > now() LIMIT 1`,
+      [tokenHash],
+    )) as Record<string, unknown>[];
+    return rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export async function updateSession(request: NextRequest) {
-  const env = tryReadPublicEnv();
+  const neonUrl = getNeonDatabaseUrl();
+  const env = neonUrl ? null : tryReadPublicEnv();
   const rootDomain = env?.NEXT_PUBLIC_ROOT_DOMAIN ?? process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "";
 
   // Strip untrusted client-supplied tenant headers before forwarding downstream
@@ -62,9 +84,33 @@ export async function updateSession(request: NextRequest) {
   const isProtected = PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   const isAuthPage = AUTH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
-  // If auth/public environment variables are not configured yet (e.g. initial deployment
-  // before backend credentials are attached), keep public routes live and fail closed on
-  // protected routes instead of throwing MIDDLEWARE_INVOCATION_FAILED.
+  // Primary mode: Neon PostgreSQL + HttpOnly session cookie
+  if (neonUrl) {
+    const isAuthenticated = await verifyNeonSession(request, neonUrl);
+
+    if (isProtected && !isAuthenticated) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/login";
+      loginUrl.searchParams.set("redirectTo", pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+
+    if (isAuthPage && isAuthenticated) {
+      const safeTarget = sanitizeRedirectPath(
+        request.nextUrl.searchParams.get("redirectTo"),
+        "/onboarding",
+      );
+      const targetUrl = request.nextUrl.clone();
+      const [targetPath, targetSearch] = safeTarget.split("?");
+      targetUrl.pathname = targetPath || "/onboarding";
+      targetUrl.search = targetSearch ? `?${targetSearch}` : "";
+      return NextResponse.redirect(targetUrl);
+    }
+
+    return response;
+  }
+
+  // Unconfigured mode: keep public routes live and fail closed on protected routes
   if (!env) {
     if (isProtected) {
       const loginUrl = request.nextUrl.clone();
@@ -79,6 +125,7 @@ export async function updateSession(request: NextRequest) {
     return response;
   }
 
+  // Legacy Supabase SSR mode
   const supabase = createServerClient(
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
@@ -100,7 +147,6 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // Always verify session via getUser() rather than trusting unverified cookie claims
   let user = null;
   try {
     const result = await supabase.auth.getUser();

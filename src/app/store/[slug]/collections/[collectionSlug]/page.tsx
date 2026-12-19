@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StorefrontBrowser } from "@/components/storefront/storefront-browser";
 import { StorefrontLayout } from "@/components/storefront/storefront-layout";
-import { getPublicEnv } from "@/lib/env";
+import { getAppUrl } from "@/lib/env";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { StorefrontService } from "@/services/storefront.service";
 
@@ -19,7 +19,7 @@ export async function generateMetadata({
   const result = await StorefrontService.getCollectionBySlug(supabase, store.id, collectionSlug);
   if (!result) return { title: store.name };
 
-  const { NEXT_PUBLIC_APP_URL } = getPublicEnv();
+  const NEXT_PUBLIC_APP_URL = getAppUrl();
   const canonical = `${NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/store/${store.slug}/collections/${result.collection.slug}`;
   return {
     title: `${result.collection.name} | ${store.name}`,

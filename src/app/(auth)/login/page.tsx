@@ -129,6 +129,30 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             </nav>
 
             <AuthForm mode="login" redirectTo={redirectTo} initialError={params.error} />
+
+            <details className="mt-8 rounded-[10px] border border-hairline bg-frost-white p-4 text-[12px] text-obsidian">
+              <summary className="cursor-pointer font-semibold tracking-[-0.12px]">
+                Demo credentials (Neon PostgreSQL)
+              </summary>
+              <dl className="mt-3 space-y-2 border-t border-hairline pt-3 text-[12px] leading-[1.45]">
+                <div>
+                  <dt className="font-semibold text-reef-teal">Platform Super Admin</dt>
+                  <dd className="num-tabular text-platinum">admin@shahcart.demo · Admin@Shahcart2026!</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-signal-orange">Brand Owner (Noor &amp; Needle)</dt>
+                  <dd className="num-tabular text-platinum">owner@shahcart.demo · Owner@Shahcart2026!</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-obsidian">Merchandiser / Staff</dt>
+                  <dd className="num-tabular text-platinum">staff@shahcart.demo · Staff@Shahcart2026!</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-iris-violet">Shopper / Customer</dt>
+                  <dd className="num-tabular text-platinum">shopper@shahcart.demo · Shopper@Shahcart2026!</dd>
+                </div>
+              </dl>
+            </details>
           </div>
         </section>
       </div>

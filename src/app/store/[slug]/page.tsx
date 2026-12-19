@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { StorefrontBrowser } from "@/components/storefront/storefront-browser";
 import { StorefrontLayout } from "@/components/storefront/storefront-layout";
 import { ProductPhoto } from "@/components/storefront/product-card";
-import { getPublicEnv } from "@/lib/env";
+import { getAppUrl } from "@/lib/env";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { StorefrontService } from "@/services/storefront.service";
 
@@ -19,7 +19,7 @@ export async function generateMetadata({
   const store = await StorefrontService.resolveStore(supabase, slug);
   if (!store) return { title: "Store not found" };
 
-  const { NEXT_PUBLIC_APP_URL } = getPublicEnv();
+  const NEXT_PUBLIC_APP_URL = getAppUrl();
   const canonical = `${NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/store/${store.slug}`;
   return {
     title: `${store.name} | Official Online Store`,
