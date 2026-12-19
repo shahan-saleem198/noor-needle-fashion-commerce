@@ -1,6 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import { AppError } from "@/domain/common/errors";
-
 const mockGetUser = vi.fn();
 const mockFrom = vi.fn();
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { ORDER_STATUSES, PAYMENT_STATUSES } from "./types";
+import { isSupportedCheckoutCountry } from "./countries";
+import { ORDER_SORT_OPTIONS, ORDER_STATUSES, PAYMENT_STATUSES } from "./types";
 
 export const cartQuantitySchema = z.coerce.number().int("Quantity must be a whole number").min(1).max(99);
 export const uuidSchema = z.string().uuid();
@@ -18,7 +19,12 @@ export const checkoutInputSchema = z.object({
   city: z.string().trim().min(1, "Enter a city").max(100),
   region: z.string().max(100).optional().default(""),
   postal_code: z.string().max(32).optional().default(""),
-  country_code: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "Use a two-letter country code"),
+  country_code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/, "Use a two-letter country code")
+    .refine(isSupportedCheckoutCountry, "Select a supported delivery country"),
 }).strict();
 
 export const cartSummarySchema = z.object({
@@ -68,4 +74,28 @@ export const customerOrderDetailsSchema = orderReceiptSchema.extend({
   }).strict()),
 }).strict();
 
+const isoDateOnlySchema = z
+  .string()
+  .trim()
+  .refine((val) => val === "" || /^\d{4}-\d{2}-\d{2}$/.test(val), "Use YYYY-MM-DD date format")
+  .default("");
+
+export const orderQuerySchema = z
+  .object({
+    search: z.string().trim().max(100).default(""),
+    status: z.enum(["all", ...ORDER_STATUSES]).default("all"),
+    dateFrom: isoDateOnlySchema,
+    dateTo: isoDateOnlySchema,
+    sort: z.enum(ORDER_SORT_OPTIONS).default("newest"),
+    page: z.coerce.number().int().min(1).max(10000).default(1),
+    pageSize: z.coerce.number().int().min(1).max(50).default(15),
+  })
+  .transform((query) => {
+    if (query.dateFrom && query.dateTo && query.dateFrom > query.dateTo) {
+      return { ...query, dateFrom: query.dateTo, dateTo: query.dateFrom };
+    }
+    return query;
+  });
+
 export type CheckoutInput = z.infer<typeof checkoutInputSchema>;
+export type ParsedOrderQuery = z.infer<typeof orderQuerySchema>;

@@ -5,7 +5,7 @@ export async function GET() {
     {
       status: "ok",
       service: "ai-fashion-commerce-saas",
-      milestone: 1,
+      milestone: 9,
       timestamp: new Date().toISOString(),
     },
     { status: 200 },

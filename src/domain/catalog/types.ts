@@ -38,6 +38,46 @@ export interface CollectionWithProducts extends Collection {
   product_ids: string[];
 }
 
+export const PRODUCT_STOCK_FILTERS = ["all", "in_stock", "low_stock", "out_of_stock"] as const;
+export type ProductStockFilter = (typeof PRODUCT_STOCK_FILTERS)[number];
+
+export const PRODUCT_SORT_OPTIONS = ["newest", "oldest", "name_asc", "inventory_asc", "inventory_desc"] as const;
+export type ProductSortOption = (typeof PRODUCT_SORT_OPTIONS)[number];
+
+export interface ProductImage {
+  id: string;
+  tenant_id: string;
+  product_id: string;
+  image_url: string;
+  alt_text: string;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface ProductImageInput {
+  image_url: string;
+  alt_text: string;
+  sort_order?: number;
+}
+
+export interface ProductListQuery {
+  search: string;
+  status: CatalogStatus | "all";
+  stock: ProductStockFilter;
+  collectionId: string;
+  sort: ProductSortOption;
+  page: number;
+  pageSize: number;
+}
+
+export interface PaginatedProductsResult {
+  items: Product[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
 export interface ProductInput {
   name: string;
   slug: string;

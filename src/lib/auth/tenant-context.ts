@@ -2,8 +2,9 @@ import "server-only";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { AppError } from "@/domain/common/errors";
 import { hasAnyRole } from "@/domain/tenant/rbac";
-import type { Tenant, TenantRole } from "@/domain/tenant/types";
+import type { Profile, Tenant, TenantRole } from "@/domain/tenant/types";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { ProfileService } from "@/services/profile.service";
 import { TenantService } from "@/services/tenant.service";
 
 export interface AuthenticatedContext {
@@ -14,6 +15,10 @@ export interface AuthenticatedContext {
 export interface VerifiedTenantContext extends AuthenticatedContext {
   tenant: Tenant;
   role: TenantRole;
+}
+
+export interface PlatformAdminContext extends AuthenticatedContext {
+  profile: Profile;
 }
 
 /**
@@ -51,4 +56,20 @@ export async function requireTenantContext(
   }
 
   return { supabase, user, tenant, role };
+}
+
+/**
+ * Verifies platform Super Admin authority strictly server-side from the
+ * authenticated user's `profiles.is_platform_admin` flag. Tenant owner/admin
+ * roles never grant platform admin access.
+ */
+export async function requirePlatformAdmin(): Promise<PlatformAdminContext> {
+  const { supabase, user } = await requireAuthenticatedUser();
+  const profile = await ProfileService.getMyProfile(supabase, user.id);
+
+  if (profile.is_platform_admin !== true) {
+    throw new AppError("FORBIDDEN", "Platform administrator access required");
+  }
+
+  return { supabase, user, profile };
 }

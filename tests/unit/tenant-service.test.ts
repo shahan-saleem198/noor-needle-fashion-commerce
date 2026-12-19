@@ -1,6 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
-import { AppError } from "@/domain/common/errors";
 import { TenantService } from "@/services/tenant.service";
 
 function createMockSupabase(overrides?: {
@@ -103,6 +102,25 @@ describe("TenantService RBAC & Error Guards", () => {
       }),
     ).rejects.toMatchObject({
       code: "CONFLICT",
+    });
+  });
+
+  it("maps missing profile foreign-key/trigger guard (23503) cleanly on createTenant", async () => {
+    const supabase = createMockSupabase({
+      rpcResult: {
+        data: null,
+        error: { code: "23503", message: "User profile not found" },
+      },
+    });
+
+    await expect(
+      TenantService.createTenant(supabase, {
+        name: "Noor & Needle",
+        slug: "noor-needle",
+        currency: "PKR",
+      }),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
     });
   });
 });

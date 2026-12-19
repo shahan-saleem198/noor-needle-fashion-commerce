@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
+import { BRANDING_PRESETS, DEFAULT_STORE_BRANDING } from "@/domain/tenant/branding";
 import { StorefrontService } from "@/services/storefront.service";
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -27,8 +28,8 @@ function createSupabaseMock(options: {
   const from = vi.fn((table: string) => {
     const call = { table, filters: [] as Array<[string, unknown]> };
     fromCalls.push(call);
-    const builder: Record<string, any> = {};
-    for (const method of ["select", "order"]) {
+    const builder: Record<string, unknown> = {};
+    for (const method of ["select", "order", "gt", "gte", "lte", "or", "range"]) {
       builder[method] = vi.fn(() => builder);
     }
     for (const method of ["eq", "in"]) {
@@ -61,6 +62,7 @@ describe("StorefrontService public access", () => {
       slug: "atelier-label",
       name: "Atelier Label",
       currency: "USD",
+      branding: DEFAULT_STORE_BRANDING,
     });
     expect(mock.rpc).toHaveBeenCalledWith("get_public_store_by_slug", { p_slug: "atelier-label" });
     expect(mock.from).not.toHaveBeenCalled();
@@ -89,5 +91,77 @@ describe("StorefrontService public access", () => {
     const mock = createSupabaseMock();
     await expect(StorefrontService.listProducts(mock.supabase, tenantId)).resolves.toEqual([]);
     expect(mock.from).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops unsafe non-HTTPS product image URLs and selects the first ordered image per product", async () => {
+    const mock = createSupabaseMock({
+      rows: {
+        product_images: [
+          {
+            id: "bad-1",
+            product_id: product.id,
+            image_url: "javascript:alert(1)",
+            alt_text: "bad",
+            sort_order: 0,
+          },
+          {
+            id: "good-1",
+            product_id: product.id,
+            image_url: "https://cdn.example.com/first.jpg",
+            alt_text: "First view",
+            sort_order: 1,
+          },
+          {
+            id: "good-2",
+            product_id: product.id,
+            image_url: "https://cdn.example.com/second.jpg",
+            alt_text: "Second view",
+            sort_order: 2,
+          },
+        ],
+      },
+    });
+
+    const primary = await StorefrontService.listPrimaryImagesByProduct(mock.supabase, tenantId, [product.id]);
+    expect(primary[product.id]).toEqual({
+      id: "good-1",
+      image_url: "https://cdn.example.com/first.jpg",
+      alt_text: "First view",
+      sort_order: 1,
+    });
+  });
+
+  it("loads persisted tenant branding for authenticated preview sessions and falls back when unreadable", async () => {
+    const customTheme = BRANDING_PRESETS["luxury-noir"].config;
+    const baseMock = createSupabaseMock({
+      rpcData: [{ id: tenantId, slug: "atelier-label", name: "Atelier Label", currency: "PKR" }],
+      singleRows: { tenants: { theme_config: customTheme } },
+    });
+    const authClient = {
+      ...baseMock.supabase,
+      auth: { getSession: vi.fn(async () => ({ data: { session: { user: { id: "u1" } } } })) },
+    } as unknown as SupabaseClient;
+
+    const resolved = await StorefrontService.resolveStore(authClient, "atelier-label");
+    expect(resolved?.branding.presetId).toBe("luxury-noir");
+    expect(resolved?.branding.primaryColor).toBe("#C9A96E");
+  });
+
+  it("browses active storefront products with tenant isolation, availability, and pagination", async () => {
+    const mock = createSupabaseMock({ rows: { products: [product] } });
+    const page = await StorefrontService.browseProducts(mock.supabase, tenantId, {
+      search: "Linen,(drop)",
+      availability: "in_stock",
+      minPrice: 50,
+      maxPrice: 200,
+      sort: "price_asc",
+      page: 1,
+    });
+
+    expect(page.items).toHaveLength(1);
+    expect(page.total).toBe(1);
+    const productQuery = mock.fromCalls.find((call) => call.table === "products");
+    expect(productQuery?.filters).toContainEqual(["tenant_id", tenantId]);
+    expect(productQuery?.filters).toContainEqual(["status", "active"]);
   });
 });

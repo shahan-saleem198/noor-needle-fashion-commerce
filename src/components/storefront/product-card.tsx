@@ -34,6 +34,7 @@ export function ProductPhoto({
 export function ProductCard({ store, product }: { store: PublicStore; product: PublicStoreProduct }) {
   const root = `/store/${store.slug}`;
   const isAvailable = product.inventory_quantity > 0;
+  const hasCompareAt = product.compare_at_price !== null && product.compare_at_price > product.price;
   return (
     <article className="group min-w-0">
       <Link href={`${root}/products/${product.slug}`} className="block">
@@ -46,7 +47,14 @@ export function ProductCard({ store, product }: { store: PublicStore; product: P
         <div className="pt-4">
           <div className="flex items-start justify-between gap-3">
             <h3 className="font-editorial text-xl leading-tight transition group-hover:text-primary">{product.name}</h3>
-            <p className="shrink-0 pt-1 text-sm font-medium tabular-nums">{formatStorePrice(product.price, store.currency)}</p>
+            <div className="shrink-0 pt-1 text-right tabular-nums">
+              <p className="text-sm font-medium">{formatStorePrice(product.price, store.currency)}</p>
+              {hasCompareAt ? (
+                <p className="text-xs text-muted-foreground line-through">
+                  {formatStorePrice(product.compare_at_price!, store.currency)}
+                </p>
+              ) : null}
+            </div>
           </div>
           {product.collections.length ? <p className="mt-2 text-[0.62rem] uppercase tracking-[0.15em] text-muted-foreground">{product.collections[0]?.name}</p> : null}
         </div>

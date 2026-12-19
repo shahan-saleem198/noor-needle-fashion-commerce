@@ -2,12 +2,20 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { sanitizeRedirectPath } from "@/lib/auth/redirects";
 import { getPublicEnv } from "@/lib/env";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export interface AuthActionState {
   error?: string;
   message?: string;
+}
+
+function mapAuthActionError(message: string, fallback: string): string {
+  if (/rate\s*limit/i.test(message)) {
+    return "Email sending rate limit reached for this authentication service. Wait before trying again, or sign in with an already-confirmed account.";
+  }
+  return message || fallback;
 }
 
 const signInSchema = z.object({
@@ -20,15 +28,22 @@ const signUpSchema = z.object({
   fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(100),
   email: z.string().trim().email("Please enter a valid email address"),
   password: z.string().min(8, "Password must be at least 8 characters").max(128),
+  redirectTo: z.string().optional(),
 });
 
-function sanitizeRedirectPath(rawPath?: string): string {
-  if (!rawPath) return "/onboarding";
-  if (rawPath.startsWith("/") && !rawPath.startsWith("//")) {
-    return rawPath;
-  }
-  return "/onboarding";
-}
+const forgotPasswordSchema = z.object({
+  email: z.string().trim().email("Please enter a valid email address"),
+});
+
+const updatePasswordSchema = z
+  .object({
+    password: z.string().min(8, "Password must be at least 8 characters").max(128),
+    confirmPassword: z.string().min(8, "Confirm your new password").max(128),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
 
 export async function signInAction(
   _prevState: AuthActionState,
@@ -51,10 +66,10 @@ export async function signInAction(
   });
 
   if (error) {
-    return { error: error.message };
+    return { error: mapAuthActionError(error.message, "Could not create your account right now.") };
   }
 
-  redirect(sanitizeRedirectPath(parsed.data.redirectTo));
+  redirect(sanitizeRedirectPath(parsed.data.redirectTo, "/onboarding"));
 }
 
 export async function signUpAction(
@@ -65,12 +80,14 @@ export async function signUpAction(
     fullName: formData.get("fullName"),
     email: formData.get("email"),
     password: formData.get("password"),
+    redirectTo: formData.get("redirectTo")?.toString(),
   });
 
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid registration details" };
   }
 
+  const safeNext = sanitizeRedirectPath(parsed.data.redirectTo, "/onboarding");
   const env = getPublicEnv();
   const supabase = await createServerSupabaseClient();
 
@@ -78,7 +95,7 @@ export async function signUpAction(
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: `${env.NEXT_PUBLIC_APP_URL}/auth/callback`,
+      emailRedirectTo: `${env.NEXT_PUBLIC_APP_URL}/auth/callback?next=${encodeURIComponent(safeNext)}`,
       data: {
         full_name: parsed.data.fullName,
       },
@@ -86,11 +103,11 @@ export async function signUpAction(
   });
 
   if (error) {
-    return { error: error.message };
+    return { error: mapAuthActionError(error.message, "Could not create your account right now.") };
   }
 
   if (data.session) {
-    redirect("/onboarding");
+    redirect(safeNext);
   }
 
   return {
@@ -98,8 +115,67 @@ export async function signUpAction(
   };
 }
 
-export async function signOutAction(): Promise<void> {
+export async function requestPasswordResetAction(
+  _prevState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
+  const parsed = forgotPasswordSchema.safeParse({
+    email: formData.get("email"),
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Enter a valid email address" };
+  }
+
+  const env = getPublicEnv();
+  const supabase = await createServerSupabaseClient();
+
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${env.NEXT_PUBLIC_APP_URL}/auth/callback?next=${encodeURIComponent("/reset-password")}`,
+  });
+
+  if (error) {
+    return { error: "Could not send password reset instructions right now. Try again shortly." };
+  }
+
+  return {
+    message: "If an account exists for that email address, password reset instructions have been sent.",
+  };
+}
+
+export async function updatePasswordAction(
+  _prevState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
+  const parsed = updatePasswordSchema.safeParse({
+    password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Enter a valid new password" };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { error: "Your password reset session has expired. Request a new reset link." };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) {
+    return { error: mapAuthActionError(error.message, "Could not create your account right now.") };
+  }
+
+  redirect("/account");
+}
+
+export async function signOutAction(formData?: FormData): Promise<void> {
+  const rawRedirect = formData?.get("redirectTo")?.toString();
   const supabase = await createServerSupabaseClient();
   await supabase.auth.signOut();
-  redirect("/login");
+  redirect(sanitizeRedirectPath(rawRedirect, "/login"));
 }

@@ -48,3 +48,22 @@
       linear-gradient(145deg, hsl(40 30% 97%), hsl(35 26% 91%));
   }
 }
+
+/* NOOR & NEEDLE - Storefront Luxury Theme */
+.storefront-theme {
+  --background: 40 33% 97%;
+  --foreground: 345 18% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 345 18% 12%;
+  --primary: 342 62% 25%;
+  --primary-foreground: 40 33% 97%;
+  --secondary: 35 22% 92%;
+  --secondary-foreground: 345 18% 16%;
+  --muted: 36 18% 93%;
+  --muted-foreground: 345 7% 42%;
+  --accent: 342 28% 93%;
+  --accent-foreground: 342 62% 25%;
+  --border: 35 15% 85%;
+  --input: 35 15% 80%;
+  --ring: 342 62% 32%;
+}

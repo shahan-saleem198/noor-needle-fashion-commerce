@@ -21,9 +21,11 @@ function collectionInput(formData: FormData) {
 }
 
 function revalidateCatalog(slug: string, collectionId?: string) {
+  revalidatePath(`/dashboard/${slug}`);
   revalidatePath(`/dashboard/${slug}/collections`);
   revalidatePath(`/dashboard/${slug}/products`);
   if (collectionId) revalidatePath(`/dashboard/${slug}/collections/${collectionId}`);
+  revalidatePath(`/store/${slug}`, "layout");
 }
 
 function actionError(error: unknown, fallback: string): CatalogActionState {

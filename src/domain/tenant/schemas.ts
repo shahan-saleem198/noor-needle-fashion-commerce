@@ -68,6 +68,29 @@ export const updateProfileSchema = z.object({
   avatarUrl: z.string().url("Avatar URL must be valid").nullable().optional(),
 });
 
+export const SUPPORTED_CURRENCIES = ["PKR", "USD", "EUR", "GBP", "CAD", "AED", "SAR", "AUD"] as const;
+export type SupportedCurrency = (typeof SUPPORTED_CURRENCIES)[number];
+
+export const updateStoreProfileSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, "Store name must be at least 2 characters")
+      .max(100, "Store name must be at most 100 characters"),
+    currency: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .refine(
+        (code): code is SupportedCurrency =>
+          (SUPPORTED_CURRENCIES as readonly string[]).includes(code),
+        "Select a supported store currency",
+      ),
+  })
+  .strict();
+
+export type UpdateStoreProfileInput = z.infer<typeof updateStoreProfileSchema>;
 export type CreateTenantInput = z.infer<typeof createTenantSchema>;
 export type AddTenantMemberInput = z.infer<typeof addTenantMemberSchema>;
 export type UpdateTenantMemberRoleInput = z.infer<typeof updateTenantMemberRoleSchema>;

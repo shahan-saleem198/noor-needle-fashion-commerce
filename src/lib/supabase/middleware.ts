@@ -1,8 +1,9 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { sanitizeRedirectPath } from "@/lib/auth/redirects";
 import { getPublicEnv } from "@/lib/env";
 
-const PROTECTED_PREFIXES = ["/onboarding", "/dashboard"];
+const PROTECTED_PREFIXES = ["/onboarding", "/dashboard", "/account", "/admin"];
 const AUTH_PREFIXES = ["/login", "/signup"];
 
 /**
@@ -86,10 +87,15 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (isAuthPage && user) {
-    const onboardingUrl = request.nextUrl.clone();
-    onboardingUrl.pathname = "/onboarding";
-    onboardingUrl.search = "";
-    return NextResponse.redirect(onboardingUrl);
+    const safeTarget = sanitizeRedirectPath(
+      request.nextUrl.searchParams.get("redirectTo"),
+      "/onboarding",
+    );
+    const targetUrl = request.nextUrl.clone();
+    const [targetPath, targetSearch] = safeTarget.split("?");
+    targetUrl.pathname = targetPath || "/onboarding";
+    targetUrl.search = targetSearch ? `?${targetSearch}` : "";
+    return NextResponse.redirect(targetUrl);
   }
 
   return response;

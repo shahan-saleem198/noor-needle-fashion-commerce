@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { collectionInputSchema, productInputSchema } from "@/domain/catalog/schemas";
+import {
+  collectionInputSchema,
+  inventoryQuantitySchema,
+  productImageInputSchema,
+  productImageUrlSchema,
+  productInputSchema,
+  productQuerySchema,
+} from "@/domain/catalog/schemas";
 
 const validProduct = {
   name: " Linen shirt ",
@@ -47,5 +54,38 @@ describe("Catalog validation schemas", () => {
       status: "active",
     });
     expect(collectionInputSchema.safeParse({ name: "Edit", slug: "edit", tenant_id: "other" }).success).toBe(false);
+  });
+
+  it("validates public HTTPS product image URLs and rejects unsafe schemes or credentials", () => {
+    expect(productImageUrlSchema.safeParse("https://cdn.example.com/lookbook/silk.jpg").success).toBe(true);
+    expect(productImageUrlSchema.safeParse("http://cdn.example.com/lookbook/silk.jpg").success).toBe(false);
+    expect(productImageUrlSchema.safeParse("javascript:alert(1)").success).toBe(false);
+    expect(productImageUrlSchema.safeParse("https://user:pass@cdn.example.com/img.jpg").success).toBe(false);
+    expect(productImageUrlSchema.safeParse("https://cdn.example.com/my image.jpg").success).toBe(false);
+    expect(
+      productImageInputSchema.parse({
+        image_url: " https://cdn.example.com/kurta.webp ",
+        alt_text: "  Silk kurta front  ",
+      }),
+    ).toEqual({
+      image_url: "https://cdn.example.com/kurta.webp",
+      alt_text: "Silk kurta front",
+    });
+  });
+
+  it("validates inventory integer boundaries and product listing query filters", () => {
+    expect(inventoryQuantitySchema.safeParse(0).success).toBe(true);
+    expect(inventoryQuantitySchema.safeParse(-1).success).toBe(false);
+    expect(inventoryQuantitySchema.safeParse(1.5).success).toBe(false);
+    expect(productQuerySchema.parse({})).toEqual({
+      search: "",
+      status: "all",
+      stock: "all",
+      collectionId: "all",
+      sort: "newest",
+      page: 1,
+      pageSize: 12,
+    });
+    expect(productQuerySchema.safeParse({ collectionId: "not-a-uuid" }).success).toBe(false);
   });
 });

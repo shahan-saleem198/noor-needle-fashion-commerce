@@ -3,6 +3,7 @@ import { ArrowRight, ShieldCheck, Sparkles, Store, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SiteFooter, SiteHeader } from "@/components/marketing/site-shell";
 
 const foundations = [
   {
@@ -25,23 +26,7 @@ const foundations = [
 export default function HomePage() {
   return (
     <main className="min-h-screen bg-background">
-      <header className="border-b border-border/80 bg-background/85 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
-          <Link href="/" className="flex items-center gap-3" aria-label="Atelier Cloud home">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground">
-              <Store className="h-[18px] w-[18px]" aria-hidden="true" />
-            </span>
-            <span>
-              <span className="block font-editorial text-xl leading-none tracking-tight">Atelier Cloud</span>
-              <span className="mt-1 block text-[0.62rem] uppercase tracking-[0.19em] text-muted-foreground">Fashion commerce workspace</span>
-            </span>
-          </Link>
-          <nav className="flex items-center gap-2 sm:gap-3" aria-label="Main navigation">
-            <Link href="/login"><Button variant="ghost" size="sm">Sign in</Button></Link>
-            <Link href="/signup"><Button size="sm" className="px-4 sm:px-5">Create a workspace</Button></Link>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader />
 
       <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:py-24">
         <div className="max-w-2xl">
@@ -49,7 +34,7 @@ export default function HomePage() {
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />A more considered way to run your brand
           </Badge>
           <h1 className="max-w-xl text-5xl leading-[1.04] text-foreground sm:text-6xl lg:text-[4.5rem]">Make room for the work that makes your brand.</h1>
-          <p className="mt-7 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">Atelier Cloud brings your fashion brand workspace and team into one calm, clearly governed place.</p>
+          <p className="mt-7 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">SHAHCART gives every fashion brand the tools to build, manage and grow its own online store.</p>
           <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Link href="/signup"><Button size="lg" className="w-full gap-2 sm:w-auto">Create a workspace <ArrowRight className="h-4 w-4" aria-hidden="true" /></Button></Link>
             <Link href="/onboarding"><Button size="lg" variant="outline" className="w-full bg-white/70 sm:w-auto">Open your workspaces</Button></Link>
@@ -100,9 +85,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <footer className="border-t border-border/80 bg-background">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8"><span>Atelier Cloud</span><span>Fashion commerce workspace</span></div>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }

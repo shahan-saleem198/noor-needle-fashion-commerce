@@ -1,14 +1,17 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AppError } from "@/domain/common/errors";
-import { canAssignRole, canModifyMembership, hasAnyRole } from "@/domain/tenant/rbac";
+import { storeBrandingSchema } from "@/domain/tenant/branding";
+import { canAssignRole, canModifyMembership, hasAnyRole, hasPermission } from "@/domain/tenant/rbac";
 import {
   addTenantMemberSchema,
   createTenantSchema,
   tenantSlugSchema,
+  updateStoreProfileSchema,
   updateTenantMemberRoleSchema,
   type AddTenantMemberInput,
   type CreateTenantInput,
+  type UpdateStoreProfileInput,
   type UpdateTenantMemberRoleInput,
 } from "@/domain/tenant/schemas";
 import type {
@@ -140,6 +143,12 @@ export class TenantService {
     if (error) {
       if (error.code === "23505") {
         throw new AppError("CONFLICT", "A store with this slug already exists");
+      }
+      if (error.code === "23503") {
+        throw new AppError(
+          "FORBIDDEN",
+          "User profile is not provisioned yet. Register a fresh account after core database setup or contact support.",
+        );
       }
       throw new AppError("INTERNAL_ERROR", error.message);
     }
@@ -336,5 +345,112 @@ export class TenantService {
       }
       throw new AppError("INTERNAL_ERROR", error.message);
     }
+  }
+
+  /**
+   * Updates mutable core store profile fields (`name`, `currency`) on `public.tenants`
+   * strictly for owner/admin roles per migration 0003 column grants and RLS.
+   */
+  static async updateStoreProfile(
+    supabase: SupabaseClient,
+    tenantId: string,
+    actorRole: TenantRole,
+    input: UpdateStoreProfileInput,
+  ): Promise<Tenant> {
+    if (!hasPermission(actorRole, "tenant:update")) {
+      throw new AppError("FORBIDDEN", "Only workspace owners and admins can update store settings");
+    }
+
+    const parsed = updateStoreProfileSchema.safeParse(input);
+    if (!parsed.success) {
+      throw new AppError(
+        "VALIDATION_ERROR",
+        parsed.error.issues[0]?.message ?? "Enter valid store settings",
+      );
+    }
+
+    const { data, error } = await supabase
+      .from("tenants")
+      .update({
+        name: parsed.data.name,
+        currency: parsed.data.currency,
+      })
+      .eq("id", tenantId)
+      .select("*")
+      .maybeSingle();
+
+    if (error) {
+      if (error.code === "42501") {
+        throw new AppError("FORBIDDEN", "You do not have permission to update this store");
+      }
+      throw new AppError("INTERNAL_ERROR", error.message || "Could not update store settings");
+    }
+    if (!data) {
+      throw new AppError("NOT_FOUND", "Workspace not found");
+    }
+
+    return data as Tenant;
+  }
+
+  /**
+   * Persists validated storefront branding configuration inside `tenants.theme_config`
+   * strictly for owner/admin roles per migration 0003 privileges.
+   */
+  static async updateStoreBranding(
+    supabase: SupabaseClient,
+    tenantId: string,
+    actorRole: TenantRole,
+    rawBranding: unknown,
+  ): Promise<Tenant> {
+    if (!hasPermission(actorRole, "branding:update")) {
+      throw new AppError("FORBIDDEN", "Only workspace owners and admins can update store branding");
+    }
+
+    const parsed = storeBrandingSchema.safeParse(rawBranding);
+    if (!parsed.success) {
+      throw new AppError(
+        "VALIDATION_ERROR",
+        parsed.error.issues[0]?.message ?? "Enter valid store branding settings",
+      );
+    }
+
+    const { data, error } = await supabase
+      .from("tenants")
+      .update({ theme_config: parsed.data })
+      .eq("id", tenantId)
+      .select("*")
+      .maybeSingle();
+
+    if (error) {
+      if (error.code === "42501") {
+        throw new AppError("FORBIDDEN", "You do not have permission to update store branding");
+      }
+      throw new AppError("INTERNAL_ERROR", error.message || "Could not save store branding");
+    }
+    if (!data) {
+      throw new AppError("NOT_FOUND", "Workspace not found");
+    }
+
+    return data as Tenant;
+  }
+
+  /**
+   * Checks read-only whether migration 0004 `store_settings` exists in the connected
+   * database without creating or faking records when the migration is not applied.
+   */
+  static async probeExtendedSettingsAvailability(
+    supabase: SupabaseClient,
+    tenantId: string,
+  ): Promise<{ available: true; record: Record<string, unknown> | null } | { available: false; blockedBy: "0004" }> {
+    const { data, error } = await supabase
+      .from("store_settings")
+      .select("tagline, description, support_email, support_phone, country_code, timezone, business_address, seo_config")
+      .eq("tenant_id", tenantId)
+      .maybeSingle();
+
+    if (error) {
+      return { available: false, blockedBy: "0004" };
+    }
+    return { available: true, record: (data as Record<string, unknown> | null) ?? null };
   }
 }

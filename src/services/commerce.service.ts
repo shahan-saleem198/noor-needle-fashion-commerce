@@ -8,6 +8,7 @@ import {
   checkoutInputSchema,
   customerOrderDetailsSchema,
   orderNumberSchema,
+  orderQuerySchema,
   orderReceiptSchema,
   orderStatusSchema,
   uuidSchema,
@@ -15,12 +16,15 @@ import {
 import type {
   CustomerOrderDetails,
   MerchantOrderDetails,
+  MerchantOrderOverview,
   MerchantOrderSummary,
   OrderReceipt,
   OrderStatus,
+  PaginatedOrdersResult,
   StoreCartSummary,
 } from "@/domain/commerce/types";
 import { tenantSlugSchema } from "@/domain/tenant/schemas";
+import { computePagination, sanitizeSearchTerm } from "@/lib/utils";
 
 function parsedOrThrow<T>(result: { success: true; data: T } | { success: false }): T {
   if (!result.success) throw new AppError("VALIDATION_ERROR", "Enter valid commerce information");
@@ -46,6 +50,25 @@ function normalizeReceipt(data: unknown): OrderReceipt {
   const parsed = orderReceiptSchema.safeParse(data);
   if (!parsed.success) throw new AppError("INTERNAL_ERROR", "The store returned an invalid order response");
   return parsed.data;
+}
+
+async function countTenantOrders(
+  supabase: SupabaseClient,
+  tenantId: string,
+  statuses?: readonly OrderStatus[],
+): Promise<number> {
+  let query = supabase
+    .from("store_orders")
+    .select("id", { count: "exact", head: true })
+    .eq("tenant_id", tenantId);
+
+  if (statuses && statuses.length > 0) {
+    query = query.in("status", [...statuses]);
+  }
+
+  const { count, error } = await query;
+  if (error) throw mapCommerceError(error);
+  return count ?? 0;
 }
 
 export class CommerceService {
@@ -120,6 +143,27 @@ export class CommerceService {
     return normalizeCart(data);
   }
 
+  /**
+   * Clears every item in a guest store cart through existing bearer-token-checked
+   * remove RPC calls without bypassing store_cart_items RLS restrictions.
+   */
+  static async clearCart(
+    supabase: SupabaseClient,
+    rawSlug: string,
+    rawToken: string,
+  ): Promise<StoreCartSummary> {
+    const slug = parsedOrThrow(tenantSlugSchema.safeParse(rawSlug));
+    const token = parsedOrThrow(cartSessionTokenSchema.safeParse(rawToken));
+    const cart = await this.getCart(supabase, slug, token);
+    if (cart.items.length === 0) {
+      return { items: [], item_count: 0, subtotal: 0, can_checkout: false };
+    }
+    await Promise.all(
+      cart.items.map((item) => this.removeCartItem(supabase, slug, token, item.product_id)),
+    );
+    return this.getCart(supabase, slug, token);
+  }
+
   static async createOrder(
     supabase: SupabaseClient,
     rawSlug: string,
@@ -182,6 +226,116 @@ export class CommerceService {
     return (data ?? []) as MerchantOrderSummary[];
   }
 
+  /**
+   * Lists merchant orders with server-side tenant filtering, search by order number
+   * or customer details, status/date filters, sorting, and pagination.
+   */
+  static async listMerchantOrdersFiltered(
+    supabase: SupabaseClient,
+    tenantId: string,
+    rawQuery: unknown = {},
+  ): Promise<PaginatedOrdersResult> {
+    const id = parsedOrThrow(uuidSchema.safeParse(tenantId));
+    const parsedQuery = parsedOrThrow(orderQuerySchema.safeParse(rawQuery));
+
+    const buildFilteredQuery = () => {
+      let query = supabase
+        .from("store_orders")
+        .select(
+          "id, order_number, customer_name, customer_email, currency, total_amount, status, payment_status, created_at",
+          { count: "exact" },
+        )
+        .eq("tenant_id", id);
+
+      if (parsedQuery.status !== "all") {
+        query = query.eq("status", parsedQuery.status);
+      }
+
+      if (parsedQuery.dateFrom) {
+        query = query.gte("created_at", `${parsedQuery.dateFrom}T00:00:00.000Z`);
+      }
+
+      if (parsedQuery.dateTo) {
+        query = query.lte("created_at", `${parsedQuery.dateTo}T23:59:59.999Z`);
+      }
+
+      const safeSearch = sanitizeSearchTerm(parsedQuery.search);
+      if (safeSearch) {
+        query = query.or(
+          `order_number.ilike.%${safeSearch}%,customer_name.ilike.%${safeSearch}%,customer_email.ilike.%${safeSearch}%`,
+        );
+      }
+
+      return query.order("created_at", { ascending: parsedQuery.sort === "oldest" });
+    };
+
+    const initialFrom = (parsedQuery.page - 1) * parsedQuery.pageSize;
+    const initialTo = initialFrom + parsedQuery.pageSize - 1;
+    const { data, count, error } = await buildFilteredQuery().range(initialFrom, initialTo);
+    if (error) throw mapCommerceError(error);
+
+    const total = count ?? (data?.length ?? 0);
+    const meta = computePagination(total, parsedQuery.page, parsedQuery.pageSize);
+
+    if (parsedQuery.page > meta.totalPages && total > 0) {
+      const clamped = await buildFilteredQuery().range(meta.from, meta.to);
+      if (clamped.error) throw mapCommerceError(clamped.error);
+      return {
+        items: (clamped.data ?? []) as MerchantOrderSummary[],
+        total,
+        page: meta.page,
+        pageSize: meta.pageSize,
+        totalPages: meta.totalPages,
+      };
+    }
+
+    return {
+      items: (data ?? []) as MerchantOrderSummary[],
+      total,
+      page: meta.page,
+      pageSize: meta.pageSize,
+      totalPages: meta.totalPages,
+    };
+  }
+
+  /**
+   * Computes exact tenant-scoped order counts across fulfilment states alongside
+   * the five most recent orders for dashboard overview reporting.
+   */
+  static async getMerchantOrderOverview(
+    supabase: SupabaseClient,
+    tenantId: string,
+    recentLimit = 5,
+  ): Promise<MerchantOrderOverview> {
+    const id = parsedOrThrow(uuidSchema.safeParse(tenantId));
+    const safeLimit = Math.max(1, Math.min(20, Math.trunc(recentLimit)));
+
+    const [total, pending, processing, completed, cancelled, recentResult] = await Promise.all([
+      countTenantOrders(supabase, id),
+      countTenantOrders(supabase, id, ["awaiting_payment", "confirmed"]),
+      countTenantOrders(supabase, id, ["processing", "shipped"]),
+      countTenantOrders(supabase, id, ["delivered"]),
+      countTenantOrders(supabase, id, ["cancelled"]),
+      supabase
+        .from("store_orders")
+        .select("id, order_number, customer_name, customer_email, currency, total_amount, status, payment_status, created_at")
+        .eq("tenant_id", id)
+        .order("created_at", { ascending: false })
+        .limit(safeLimit),
+    ]);
+
+    if (recentResult.error) throw mapCommerceError(recentResult.error);
+
+    return {
+      total,
+      pending,
+      processing,
+      completed,
+      cancelled,
+      recentOrders: (recentResult.data ?? []) as MerchantOrderSummary[],
+    };
+  }
+
   static async getMerchantOrder(
     supabase: SupabaseClient,
     tenantId: string,
@@ -191,7 +345,7 @@ export class CommerceService {
     const id = parsedOrThrow(uuidSchema.safeParse(orderId));
     const { data: order, error } = await supabase
       .from("store_orders")
-      .select("id, order_number, customer_name, customer_email, customer_phone, address_line1, address_line2, city, region, postal_code, country_code, currency, subtotal, total_amount, status, payment_status, created_at")
+      .select("id, order_number, customer_name, customer_email, customer_phone, address_line1, address_line2, city, region, postal_code, country_code, currency, subtotal, shipping_amount, tax_amount, total_amount, status, payment_status, payment_provider, payment_reference, created_at")
       .eq("tenant_id", tenant)
       .eq("id", id)
       .maybeSingle();

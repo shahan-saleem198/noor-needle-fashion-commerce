@@ -38,4 +38,17 @@ describe("Tenant RBAC Matrix", () => {
     expect(isRoleAtLeast("admin", "merchandiser")).toBe(true);
     expect(isRoleAtLeast("support", "merchandiser")).toBe(false);
   });
+
+  it("limits tenant profile and branding updates to owner and admin while permitting read access", () => {
+    expect(hasPermission("owner", "tenant:update")).toBe(true);
+    expect(hasPermission("owner", "branding:update")).toBe(true);
+    expect(hasPermission("admin", "tenant:update")).toBe(true);
+    expect(hasPermission("admin", "branding:update")).toBe(true);
+    expect(hasPermission("merchandiser", "tenant:update")).toBe(false);
+    expect(hasPermission("merchandiser", "branding:update")).toBe(false);
+    expect(hasPermission("merchandiser", "branding:read")).toBe(true);
+    expect(hasPermission("support", "tenant:update")).toBe(false);
+    expect(hasPermission("support", "branding:update")).toBe(false);
+    expect(hasPermission("support", "branding:read")).toBe(true);
+  });
 });

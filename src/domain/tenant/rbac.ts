@@ -4,6 +4,8 @@ export type TenantPermission =
   | "tenant:read"
   | "tenant:update"
   | "tenant:delete"
+  | "branding:read"
+  | "branding:update"
   | "team:read"
   | "team:manage"
   | "team:manage_owner";
@@ -20,6 +22,8 @@ const ROLE_PERMISSIONS: Record<TenantRole, ReadonlySet<TenantPermission>> = {
     "tenant:read",
     "tenant:update",
     "tenant:delete",
+    "branding:read",
+    "branding:update",
     "team:read",
     "team:manage",
     "team:manage_owner",
@@ -27,11 +31,13 @@ const ROLE_PERMISSIONS: Record<TenantRole, ReadonlySet<TenantPermission>> = {
   admin: new Set<TenantPermission>([
     "tenant:read",
     "tenant:update",
+    "branding:read",
+    "branding:update",
     "team:read",
     "team:manage",
   ]),
-  merchandiser: new Set<TenantPermission>(["tenant:read", "team:read"]),
-  support: new Set<TenantPermission>(["tenant:read", "team:read"]),
+  merchandiser: new Set<TenantPermission>(["tenant:read", "branding:read", "team:read"]),
+  support: new Set<TenantPermission>(["tenant:read", "branding:read", "team:read"]),
 };
 
 export function hasPermission(role: TenantRole, permission: TenantPermission): boolean {

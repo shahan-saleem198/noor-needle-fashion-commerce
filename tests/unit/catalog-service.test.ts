@@ -76,6 +76,21 @@ describe("CatalogService tenant and RBAC guards", () => {
     expect(mock.currentTable).toBe("products");
   });
 
+  it("resequences remaining product images after deletion", async () => {
+    const imageOne = { id: "33333333-3333-4333-8333-333333333333", product_id: product.id, tenant_id: product.tenant_id, image_url: "https://cdn.example.com/one.jpg", alt_text: "One", sort_order: 0 };
+    const imageThree = { id: "55555555-5555-4555-8555-555555555555", product_id: product.id, tenant_id: product.tenant_id, image_url: "https://cdn.example.com/three.jpg", alt_text: "Three", sort_order: 2 };
+    const mock = createQueryMock({ singleData: { id: "44444444-4444-4444-8444-444444444444" }, listData: [imageOne, imageThree] });
+
+    await expect(
+      CatalogService.deleteProductImage(mock.supabase, product.tenant_id, "owner", product.id, "44444444-4444-4444-8444-444444444444"),
+    ).resolves.toBeUndefined();
+
+    expect(mock.from).toHaveBeenCalledWith("product_images");
+    expect(mock.filters).toContainEqual(["tenant_id", product.tenant_id]);
+    expect(mock.filters).toContainEqual(["product_id", product.id]);
+    expect(mock.filters).toContainEqual(["id", imageThree.id]);
+  });
+
   it("pins collection-product operations to the verified tenant ID", async () => {
     const mock = createQueryMock();
     await CatalogService.listCollectionProductIds(mock.supabase, product.tenant_id, "22222222-2222-4222-8222-222222222222");

@@ -1,44 +1,67 @@
-<<<<<<< HEAD
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDown, ArrowUpRight, ShoppingBag } from "lucide-react";
 import { notFound } from "next/navigation";
 import { StorefrontBrowser } from "@/components/storefront/storefront-browser";
 import { StorefrontLayout } from "@/components/storefront/storefront-layout";
 import { ProductPhoto } from "@/components/storefront/product-card";
+import { getPublicEnv } from "@/lib/env";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { StorefrontService } from "@/services/storefront.service";
 
-export default async function StorefrontHomePage({
+export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const supabase = await createServerSupabaseClient();
+  const store = await StorefrontService.resolveStore(supabase, slug);
+  if (!store) return { title: "Store not found" };
+
+  const { NEXT_PUBLIC_APP_URL } = getPublicEnv();
+  const canonical = `${NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/store/${store.slug}`;
+  return {
+    title: `${store.name} | Official Online Store`,
+    description: `${store.branding.tagline || "Official storefront"} — Browse curated pieces from ${store.name}.`,
+    alternates: { canonical },
+    icons: store.branding.faviconUrl ? { icon: store.branding.faviconUrl } : undefined,
+  };
+}
+
+function firstParam(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+export default async function StorefrontHomePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { slug } = await params;
+  const [{ slug }, rawSearchParams] = await Promise.all([params, searchParams]);
   const supabase = await createServerSupabaseClient();
   const store = await StorefrontService.resolveStore(supabase, slug);
 
-=======
-import { notFound } from "next/navigation";
-import { StorefrontBrowser } from "@/components/storefront/storefront-browser";
-import { StorefrontLayout } from "@/components/storefront/storefront-layout";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { StorefrontService } from "@/services/storefront.service";
-
-export default async function StorefrontHomePage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const supabase = await createServerSupabaseClient();
-  const store = await StorefrontService.resolveStore(supabase, slug);
->>>>>>> origin/main
   if (!store) notFound();
 
-  const [collections, products] = await Promise.all([
+  const [collections, catalogPage, allActiveProducts] = await Promise.all([
     StorefrontService.listCollections(supabase, store.id),
+    StorefrontService.browseProducts(supabase, store.id, {
+      search: firstParam(rawSearchParams.search),
+      collection: firstParam(rawSearchParams.collection),
+      availability: firstParam(rawSearchParams.availability),
+      minPrice: firstParam(rawSearchParams.minPrice),
+      maxPrice: firstParam(rawSearchParams.maxPrice),
+      sort: firstParam(rawSearchParams.sort),
+      page: firstParam(rawSearchParams.page),
+    }),
     StorefrontService.listProducts(supabase, store.id),
   ]);
 
-<<<<<<< HEAD
-  const featuredProduct = products[0];
-  const availableProducts = products.filter(
+  const featuredProduct = allActiveProducts[0];
+  const availableProducts = allActiveProducts.filter(
     (product) => product.inventory_quantity > 0,
   ).length;
 
@@ -96,7 +119,7 @@ export default async function StorefrontHomePage({ params }: { params: Promise<{
             <div className="mt-12 grid max-w-md grid-cols-3 border-t border-primary/15 pt-6">
               <div>
                 <p className="font-editorial text-3xl text-foreground">
-                  {products.length}
+                  {allActiveProducts.length}
                 </p>
                 <p className="mt-1 text-[0.58rem] uppercase tracking-[0.13em] text-muted-foreground">
                   Products
@@ -124,7 +147,34 @@ export default async function StorefrontHomePage({ params }: { params: Promise<{
           <div className="relative mx-auto w-full max-w-md lg:max-w-none">
             <div className="absolute -inset-4 border border-primary/10 sm:-inset-6" />
 
-            {featuredProduct ? (
+            {store.branding.bannerUrl ? (
+              <div className="group relative block overflow-hidden bg-secondary">
+                <div className="aspect-[4/5] max-h-[590px]">
+                  <ProductPhoto
+                    imageUrl={store.branding.bannerUrl}
+                    alt={`${store.name} editorial banner`}
+                    className="transition duration-700 group-hover:scale-[1.02]"
+                  />
+                </div>
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent p-6 pt-20 text-white sm:p-8 sm:pt-24">
+                  <p className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-white/75">
+                    {store.branding.tagline || "Official collection"}
+                  </p>
+                  <div className="mt-3 flex items-end justify-between gap-4">
+                    <h2 className="font-editorial text-3xl sm:text-4xl">{store.name}</h2>
+                    {featuredProduct ? (
+                      <Link
+                        href={`${root}/products/${featuredProduct.slug}`}
+                        aria-label={`Explore ${featuredProduct.name}`}
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/50 transition hover:bg-white hover:text-foreground"
+                      >
+                        <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
+                      </Link>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            ) : featuredProduct ? (
               <Link
                 href={`${root}/products/${featuredProduct.slug}`}
                 className="group relative block overflow-hidden bg-secondary"
@@ -173,29 +223,10 @@ export default async function StorefrontHomePage({ params }: { params: Promise<{
             <p className="relative mt-5 text-center text-[0.6rem] uppercase tracking-[0.2em] text-muted-foreground">
               Thoughtfully selected · Made to be yours
             </p>
-=======
-  return (
-    <StorefrontLayout store={store} collections={collections}>
-      <section className="border-b border-border/70 bg-white/60">
-        <div className="editorial-panel relative mx-auto grid min-h-[390px] max-w-7xl items-end gap-8 overflow-hidden px-5 py-12 sm:min-h-[490px] sm:px-8 sm:py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-20">
-          <div className="relative z-10 max-w-2xl">
-            <p className="eyebrow">{store.name} · Official store</p>
-            <h1 className="mt-5 max-w-xl font-editorial text-5xl leading-[1.02] sm:text-6xl lg:text-7xl">A closer look at the pieces.</h1>
-            <p className="mt-6 max-w-lg text-sm leading-7 text-muted-foreground sm:text-base">Explore products published by {store.name}. Availability and details reflect the store’s current catalog.</p>
-            <a href="#catalog" className="mt-8 inline-flex min-h-12 items-center border border-primary bg-primary px-6 text-xs font-semibold uppercase tracking-[0.16em] text-primary-foreground transition hover:bg-primary/90">Explore the catalog</a>
-          </div>
-          <div className="relative hidden min-h-[310px] items-center justify-center lg:flex" aria-hidden="true">
-            <div className="absolute h-[20rem] w-[20rem] rounded-full border border-primary/15" />
-            <div className="absolute h-[15rem] w-[15rem] rounded-full border border-primary/20" />
-            <div className="relative flex h-[11rem] w-[11rem] items-center justify-center rounded-full border border-primary/25 bg-white/35 text-center">
-              <span className="max-w-[8rem] font-editorial text-2xl leading-tight text-primary">{store.name}</span>
-            </div>
->>>>>>> origin/main
           </div>
         </div>
       </section>
 
-<<<<<<< HEAD
       {collections.length > 0 ? (
         <section className="border-b border-border/70 bg-white/65">
           <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
@@ -255,28 +286,21 @@ export default async function StorefrontHomePage({ params }: { params: Promise<{
             </p>
           </div>
           <span className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
-            {products.length} pieces
+            {allActiveProducts.length} pieces
           </span>
         </div>
 
         <StorefrontBrowser
           store={store}
-          products={products}
+          products={catalogPage.items}
           collections={collections}
+          query={catalogPage.query}
+          total={catalogPage.total}
+          page={catalogPage.page}
+          totalPages={catalogPage.totalPages}
+          basePath={`/store/${store.slug}`}
         />
       </section>
-=======
-      <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
-        {collections.length ? (
-          <nav className="mb-12 flex gap-2 overflow-x-auto pb-2" aria-label="Browse collections">
-            {collections.map((collection) => (
-              <a key={collection.id} href={`/store/${store.slug}/collections/${collection.slug}`} className="shrink-0 border border-border bg-white px-4 py-2.5 text-xs uppercase tracking-[0.11em] text-foreground/80 transition hover:border-primary/40 hover:text-primary">{collection.name}</a>
-            ))}
-          </nav>
-        ) : null}
-        <StorefrontBrowser store={store} products={products} collections={collections} />
-      </div>
->>>>>>> origin/main
     </StorefrontLayout>
   );
 }
