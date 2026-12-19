@@ -77,10 +77,10 @@ export default function HomePage() {
 
               <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-[14px] tracking-[-0.22px]">
                 <Link
-                  href="/store/noor-needle"
+                  href="/features"
                   className="inline-flex items-center text-halo-blue hover:underline"
                 >
-                  Explore demo store
+                  Explore features
                   <ChevronRight className="ml-0.5 h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
                 <Link

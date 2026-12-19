@@ -224,7 +224,6 @@ export function SiteFooter() {
             <h3 className="text-[12px] font-semibold text-frost-white">Company</h3>
             <ul className="mt-4 space-y-2.5 text-[12px]">
               <li><Link href="/about" className="hover:text-frost-white">About SHAHCART</Link></li>
-              <li><Link href="/store/noor-needle" className="hover:text-frost-white">Demo Storefront</Link></li>
               <li><Link href="/privacy" className="hover:text-frost-white">Privacy Policy</Link></li>
               <li><Link href="/terms" className="hover:text-frost-white">Terms of Service</Link></li>
             </ul>

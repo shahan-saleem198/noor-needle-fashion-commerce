@@ -118,8 +118,8 @@ export default function HowItWorksPage() {
           >
             Create workspace
           </Link>
-          <TextLink href="/store/noor-needle" dark>
-            View demo store
+          <TextLink href="/pricing" dark>
+            View pricing
           </TextLink>
         </div>
       </div>
