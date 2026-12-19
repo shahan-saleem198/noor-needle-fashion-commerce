@@ -1,26 +1,101 @@
-import { MarketingPage } from "@/components/marketing/site-shell";
+import Link from "next/link";
+import { MarketingPage, TextLink } from "@/components/marketing/site-shell";
 
 const features = [
-  { n: "01", title: "Brand workspaces", text: "The application includes workspace routes and role-aware interfaces for owners, admins, merchandisers, and support. Hosted tenant and membership tables are currently missing, so production workspace persistence is blocked." },
-  { n: "02", title: "Catalog preparation", text: "Product and collection management interfaces are present in the codebase, including image URL management. The hosted public schema has no catalog tables; real product creation and uploads must wait for approved database and storage setup." },
-  { n: "03", title: "Customer storefront", text: "Storefront, product-detail, cart, and checkout routes exist in the application. Live store and product loading, cart persistence, and order creation depend on the missing hosted database objects." },
-  { n: "04", title: "Team access", text: "Role boundaries are part of the application design. Hosted profiles, memberships, authorization functions, and RLS policies still require verification and approved setup before tenant isolation can be called production-ready." },
-];
+  {
+    n: "01",
+    tone: "eyebrow-orange",
+    label: "Tenancy & RBAC",
+    title: "Isolated brand workspaces",
+    text: "Route and role boundaries for owners, admins, merchandisers, and support staff. Includes onboarding, team invitations, and strict server-side tenant context verification.",
+    status: "UI & service layer present · hosted DB migration pending",
+  },
+  {
+    n: "02",
+    tone: "eyebrow-violet",
+    label: "Catalog & Storefront",
+    title: "Structured apparel catalog",
+    text: "Products, collections, lookbooks, image galleries, and CSV import interfaces paired with public storefront routes under /store/[slug].",
+    status: "UI & schema present · direct Blob upload pending",
+  },
+  {
+    n: "03",
+    tone: "eyebrow-teal",
+    label: "Commerce Engine",
+    title: "Native cart & checkout",
+    text: "HttpOnly cookie-based cart sessions, server-computed totals, idempotent order creation RPCs, and atomic inventory locking without external redirects.",
+    status: "Interface & SQL RPC ready · payments not configured",
+  },
+  {
+    n: "04",
+    tone: "eyebrow-orange",
+    label: "AI Stylist Roadmap",
+    title: "Conversational styling assistant",
+    text: "Planned tool-calling fashion assistant architecture designed for catalog search, outfit bundles, size guidance, and tenant-scoped cart actions.",
+    status: "Specified in architecture · not yet implemented",
+  },
+  {
+    n: "05",
+    tone: "eyebrow-violet",
+    label: "User & Admin Access",
+    title: "Dedicated login portals",
+    text: "Separate user sign-in (/login), signup (/signup), password recovery, customer account (/account), merchant dashboard (/onboarding), and Platform Super Admin (/admin).",
+    status: "Fail-closed middleware live on Vercel",
+  },
+] as const;
 
 export default function FeaturesPage() {
   return (
-    <MarketingPage eyebrow="Product capabilities" title="The pieces behind a thoughtful commerce experience." description="SHAHCART’s application is being prepared around real brand workflows. The interface and production availability are separate; database-dependent capabilities remain clearly identified until their hosted foundations are verified.">
-      <div className="grid gap-4 md:grid-cols-2">
+    <MarketingPage
+      eyebrow="Product capabilities"
+      eyebrowTone="orange"
+      title="The architecture behind modern fashion commerce."
+      description="A status-aware breakdown of every module inside SHAHCART — distinguishing live deployment behavior from backend integrations awaiting setup."
+    >
+      <div className="divide-y divide-hairline border-y border-hairline">
         {features.map((feature) => (
-          <article key={feature.n} className="rounded-3xl border border-border/80 bg-white/75 p-6 sm:p-8">
-            <p className="eyebrow">{feature.n}</p>
-            <h2 className="mt-4 text-2xl">{feature.title}</h2>
-            <p className="mt-4 text-sm leading-7 text-muted-foreground">{feature.text}</p>
-            <span className="mt-6 inline-flex rounded-full border border-primary/20 bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">Implementation present · hosted setup pending</span>
+          <article
+            key={feature.n}
+            className="grid gap-6 py-10 md:grid-cols-[200px_1fr_auto] md:items-start md:gap-10"
+          >
+            <div>
+              <span className="num-tabular text-[12px] font-semibold text-platinum">
+                {feature.n}
+              </span>
+              <p className={`${feature.tone} mt-1`}>{feature.label}</p>
+            </div>
+            <div className="max-w-2xl">
+              <h2 className="type-heading-lg text-obsidian">{feature.title}</h2>
+              <p className="type-body-lg mt-3 text-platinum">{feature.text}</p>
+            </div>
+            <div className="md:max-w-[260px] md:text-right">
+              <span className="inline-flex rounded-[980px] bg-frost-white px-3.5 py-1.5 text-[12px] font-semibold text-obsidian">
+                {feature.status}
+              </span>
+            </div>
           </article>
         ))}
       </div>
-      <p className="mt-8 rounded-2xl border border-border bg-secondary/60 p-5 text-sm leading-6 text-muted-foreground">The feature descriptions are a status-aware overview, not a claim that production data, payments, storage, or account workflows are currently configured.</p>
+
+      <div className="mt-16 flex flex-col items-start justify-between gap-6 rounded-[28px] bg-obsidian p-8 text-frost-white sm:flex-row sm:items-center sm:p-10">
+        <div>
+          <p className="eyebrow">Next step</p>
+          <p className="type-heading mt-2 text-frost-white">
+            Inspect the user, merchant, and admin flows.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <TextLink href="/how-it-works" dark>
+            How it works
+          </TextLink>
+          <Link
+            href="/login"
+            className="inline-flex items-center rounded-[36px] bg-apple-blue px-5 py-2.5 text-[14px] font-semibold text-paper-white hover:bg-[#0077ed]"
+          >
+            Open login
+          </Link>
+        </div>
+      </div>
     </MarketingPage>
   );
 }

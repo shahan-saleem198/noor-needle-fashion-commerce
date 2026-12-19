@@ -1,91 +1,385 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Sparkles, Store, Users } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { SiteFooter, SiteHeader } from "@/components/marketing/site-shell";
+import { ChevronRight, Lock, Shield, ShoppingBag, Store, User, Users } from "lucide-react";
+import {
+  BrandGlyph,
+  InlineFeatureLink,
+  SiteFooter,
+  SiteHeader,
+} from "@/components/marketing/site-shell";
 
-const foundations = [
+const stageCards = [
   {
-    icon: ShieldCheck,
-    title: "Clear workspace boundaries",
-    description: "Brand workspaces are resolved through the existing tenant context and access checks.",
+    src: "/images/stage-atelier-bw.jpg",
+    alt: "Fashion atelier designer draping structured fabric on a dress form",
+    title: "Multi-tenant workspaces.",
+    copy: "Each fashion label operates inside its own isolated slug, subdomain, and team boundary with RBAC for owners, admins, merchandisers, and support.",
+    position: "object-center",
   },
   {
-    icon: Users,
-    title: "Roles that make sense",
-    description: "Owners, admins, merchandisers, and support roles have distinct team permissions.",
+    src: "/images/stage-stylist-bw.jpg",
+    alt: "Stylist hands inspecting tailored wool coats on a minimalist rail",
+    title: "Catalog & AI stylist ready.",
+    copy: "Structured apparel catalogs, collections, and galleries engineered to power conversational outfit curation, sizing guidance, and tool-calling search.",
+    position: "object-center",
   },
   {
+    src: "/images/stage-runway-bw.jpg",
+    alt: "Minimalist tailored coat silhouette in motion against dark concrete",
+    title: "Native cart & checkout.",
+    copy: "Server-computed totals, HttpOnly cart sessions, idempotent order creation, and atomic inventory locking designed to keep every brand storefront reliable.",
+    position: "object-right",
+  },
+] as const;
+
+const portals = [
+  {
+    href: "/login",
+    label: "User Login",
+    meta: "Email & password authentication",
+    role: "ALL USERS",
+    icon: User,
+  },
+  {
+    href: "/signup",
+    label: "Create Account",
+    meta: "Launch a brand or shopper profile",
+    role: "ONBOARD",
     icon: Store,
-    title: "A home for your brand",
-    description: "Create a workspace and assign access to the people who help run it.",
   },
-];
+  {
+    href: "/account",
+    label: "Customer Account",
+    meta: "Profile & verified order receipts",
+    role: "SHOPPER",
+    icon: ShoppingBag,
+  },
+  {
+    href: "/onboarding",
+    label: "Merchant Dashboard",
+    meta: "Catalog, orders, branding & team",
+    role: "BRAND TEAM",
+    icon: Users,
+  },
+  {
+    href: "/login?redirectTo=/admin",
+    label: "Platform Super Admin",
+    meta: "Tenants, users, audit & config",
+    role: "SUPER ADMIN",
+    icon: Shield,
+  },
+] as const;
+
+const architectureSpecs = [
+  { label: "Stack", value: "Next.js 15 · React 19 · TypeScript" },
+  { label: "Isolation", value: "Slug, Subdomain & Server RBAC" },
+  { label: "Roles", value: "Owner · Admin · Merchandiser · Support" },
+  { label: "Routes", value: "40+ App Router Pages & APIs" },
+  { label: "Database", value: "PostgreSQL Schema (7 Migrations)" },
+  { label: "Providers", value: "AI · Payments · Storage Adapters" },
+] as const;
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen bg-background">
+    <div className="min-h-screen bg-pure-black text-frost-white">
       <SiteHeader />
 
-      <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:py-24">
-        <div className="max-w-2xl">
-          <Badge variant="outline" className="mb-7 gap-2 border-primary/20 bg-white/70 px-3 py-1.5 text-primary">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />A more considered way to run your brand
-          </Badge>
-          <h1 className="max-w-xl text-5xl leading-[1.04] text-foreground sm:text-6xl lg:text-[4.5rem]">Make room for the work that makes your brand.</h1>
-          <p className="mt-7 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">SHAHCART gives every fashion brand the tools to build, manage and grow its own online store.</p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Link href="/signup"><Button size="lg" className="w-full gap-2 sm:w-auto">Create a workspace <ArrowRight className="h-4 w-4" aria-hidden="true" /></Button></Link>
-            <Link href="/onboarding"><Button size="lg" variant="outline" className="w-full bg-white/70 sm:w-auto">Open your workspaces</Button></Link>
-          </div>
-          <p className="mt-5 text-xs leading-5 text-muted-foreground">Workspace membership and role access are checked by the existing application.</p>
-        </div>
-
-        <div className="editorial-panel relative overflow-hidden rounded-[2rem] border border-border/80 p-6 shadow-[0_24px_70px_-42px_rgba(41,34,30,0.35)] sm:p-9">
-          <div className="absolute -right-14 -top-16 h-64 w-64 rounded-full border border-primary/10" aria-hidden="true" />
-          <div className="absolute -right-4 -top-6 h-44 w-44 rounded-full border border-primary/10" aria-hidden="true" />
-          <div className="relative flex min-h-[320px] flex-col justify-between rounded-2xl border border-white/70 bg-white/75 p-6 backdrop-blur sm:min-h-[390px] sm:p-8">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="eyebrow">A considered foundation</p>
-                <h2 className="mt-3 max-w-sm text-3xl leading-tight sm:text-4xl">Built around the people behind the label.</h2>
+      <main>
+        {/* ACT 1 — PURE BLACK HERO STAGE */}
+        <section className="relative overflow-hidden bg-pure-black">
+          <div className="mx-auto flex min-h-[calc(100svh-104px)] max-w-vitrine flex-col justify-between px-6 pb-14 pt-6 sm:px-10 sm:pb-20 sm:pt-10">
+            {/* Centered oversized hero garment floating directly on pure black */}
+            <div className="relative mx-auto flex w-full max-w-4xl flex-1 items-center justify-center py-4">
+              <div className="relative h-[46svh] min-h-[280px] max-h-[540px] w-full">
+                <Image
+                  src="/images/hero-garment.jpg"
+                  alt="Sculpted obsidian-black tailored wool blazer floating on a pure black studio canvas"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 900px"
+                  className="object-contain object-center"
+                />
               </div>
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-primary"><Store className="h-5 w-5" aria-hidden="true" /></span>
             </div>
-            <div className="mt-10 border-t border-border pt-5">
-              <div className="flex items-center justify-between gap-4 text-sm">
-                <span className="text-muted-foreground">Workspace access</span>
-                <span className="inline-flex items-center gap-2 font-medium text-foreground"><span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />Role-based</span>
-              </div>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">Keep the brand workspace distinct while giving each teammate the access their role allows.</p>
-            </div>
-          </div>
-          <p className="relative mt-5 text-xs tracking-wide text-muted-foreground">Made for independent fashion teams</p>
-        </div>
-      </section>
 
-      <section className="border-t border-border/80 bg-white/55">
-        <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
-          <div className="mb-8 flex flex-col gap-3 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
-            <div><p className="eyebrow">The foundation</p><h2 className="mt-3 text-3xl sm:text-4xl">Made for thoughtful operations.</h2></div>
-            <p className="max-w-md text-sm leading-6 text-muted-foreground">A focused starting point for workspace setup and team access, with the existing security model at its core.</p>
+            {/* Bottom-left hero copy stack */}
+            <div className="relative z-10 max-w-3xl">
+              <div className="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.19px] text-frost-white">
+                <BrandGlyph className="h-[18px] w-[18px]" />
+                <span>SHAHCART</span>
+              </div>
+              <h1 className="type-hero mt-4 text-frost-white">
+                Built for the label.
+                <br />
+                Engineered for scale.
+              </h1>
+
+              {/* Single filled chromatic CTA (Apple Blue #0071e3) + ghost label */}
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link
+                  href="/signup"
+                  className="inline-flex items-center justify-center rounded-[36px] bg-apple-blue px-5 py-2.5 text-[14px] font-semibold tracking-[-0.22px] text-paper-white transition-colors hover:bg-[#0077ed]"
+                >
+                  Create workspace
+                </Link>
+                <span className="rounded-[36px] px-5 py-2.5 text-[14px] font-normal tracking-[-0.22px] text-paper-white/85">
+                  Multi-tenant fashion commerce SaaS
+                </span>
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-[14px] tracking-[-0.22px]">
+                <Link
+                  href="/login"
+                  className="inline-flex items-center text-halo-blue hover:underline"
+                >
+                  User Login
+                  <ChevronRight className="ml-0.5 h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/login?redirectTo=/admin"
+                  className="inline-flex items-center text-halo-blue hover:underline"
+                >
+                  Admin Portal Login
+                  <ChevronRight className="ml-0.5 h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/onboarding"
+                  className="inline-flex items-center text-platinum hover:text-frost-white"
+                >
+                  Merchant Onboarding
+                  <ChevronRight className="ml-0.5 h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
           </div>
-          <div className="grid gap-4 md:grid-cols-3">
-            {foundations.map(({ icon: Icon, title, description }, index) => (
-              <Card key={title} className="overflow-hidden">
-                <CardHeader className="pb-3">
-                  <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-primary"><Icon className="h-[18px] w-[18px]" aria-hidden="true" /></span>
-                  <p className="eyebrow">0{index + 1}</p><CardTitle className="text-xl">{title}</CardTitle>
-                </CardHeader>
-                <CardContent><CardDescription className="leading-6">{description}</CardDescription></CardContent>
-              </Card>
-            ))}
+        </section>
+
+        {/* ACT 2 — DARK FEATURE STAGES (88–120px vertical gaps) */}
+        <section className="stage-gradient py-24 sm:py-32">
+          <div className="mx-auto max-w-vitrine px-6 sm:px-10">
+            {/* Standalone dark section headline — no eyebrow, no subtitle */}
+            <h2 className="type-display max-w-[980px] text-frost-white">
+              One platform to launch isolated fashion brands, manage teams, and scale commerce.
+            </h2>
+
+            <div className="mt-20 space-y-20 sm:mt-28 sm:space-y-28">
+              {stageCards.map((card) => (
+                <article
+                  key={card.title}
+                  className="relative min-h-[420px] overflow-hidden rounded-[28px] bg-obsidian sm:min-h-[540px] lg:min-h-[620px]"
+                >
+                  <Image
+                    src={card.src}
+                    alt={card.alt}
+                    fill
+                    sizes="(max-width: 1440px) 100vw, 1360px"
+                    className={`object-cover ${card.position}`}
+                  />
+                  {/* Subtle left-top darkening solely to guarantee white copy contrast */}
+                  <div
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-br from-pure-black/75 via-pure-black/25 to-transparent"
+                    aria-hidden="true"
+                  />
+                  <div className="relative z-10 max-w-[380px] p-7 sm:p-10">
+                    <h3 className="type-heading text-frost-white">{card.title}</h3>
+                    <p className="type-body mt-2.5 text-frost-white/90">{card.copy}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+        {/* ACT 3 — PAPER WHITE DETAIL BANDS (two-column edge-to-edge image + text) */}
+        <section className="bg-paper-white text-obsidian">
+          {/* Band 1: Catalog & Lookbooks — Signal Orange eyebrow */}
+          <div className="mx-auto grid max-w-vitrine items-stretch lg:grid-cols-2">
+            <div className="flex flex-col justify-center px-6 py-20 sm:px-12 sm:py-28 lg:px-20">
+              <p className="eyebrow-orange">Catalog &amp; Lookbooks</p>
+              <h2 className="type-display mt-3 text-obsidian">
+                Your collection, staged with precision.
+              </h2>
+              <p className="type-body-lg mt-6 max-w-[460px] text-platinum">
+                Organize fashion products, collections, image galleries, fabric notes, and stock
+                counts inside a clean merchant workspace. Draft and live storefront separation keeps
+                every launch deliberate.
+              </p>
+              <div className="mt-10">
+                <InlineFeatureLink
+                  href="/features"
+                  label="Explore platform capabilities"
+                  sublabel="Workspace, catalog, storefront & readiness status"
+                />
+              </div>
+            </div>
+            <div className="relative min-h-[380px] lg:min-h-[640px]">
+              <Image
+                src="/images/auth-editorial.jpg"
+                alt="Macro detail of obsidian-black tailored wool lapel stitching and brushed gunmetal button"
+                fill
+                sizes="(max-width: 1024px) 100vw, 720px"
+                className="object-cover object-center"
+              />
+            </div>
+          </div>
+
+          {/* Band 2: Commerce & Security — Iris Violet eyebrow (reversed two-column) */}
+          <div className="mx-auto grid max-w-vitrine items-stretch lg:grid-cols-2">
+            <div className="relative order-2 min-h-[380px] bg-frost-white lg:order-1 lg:min-h-[640px]">
+              <Image
+                src="/images/light-commerce.jpg"
+                alt="Folded monochrome cashmere sweaters beside an unbranded matte white garment box"
+                fill
+                sizes="(max-width: 1024px) 100vw, 720px"
+                className="object-cover object-center"
+              />
+            </div>
+            <div className="order-1 flex flex-col justify-center px-6 py-20 sm:px-12 sm:py-28 lg:order-2 lg:px-20">
+              <p className="eyebrow-violet">Commerce &amp; Security</p>
+              <h2 className="type-display mt-3 text-obsidian">
+                Every price and order verified server-side.
+              </h2>
+              <p className="type-body-lg mt-6 max-w-[460px] text-platinum">
+                Cart totals, stock checks, and order creation are designed to run on the server and
+                database — never trusting client payloads. Guest carts use HttpOnly session cookies,
+                and online payment providers remain cleanly abstracted.
+              </p>
+              <div className="mt-10">
+                <InlineFeatureLink
+                  href="/how-it-works"
+                  label="See how SHAHCART works"
+                  sublabel="From account creation to isolated storefront checkout"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Band 3: Access & Administration — Reef Teal eyebrow + Obsidian Portal Console */}
+          <div className="mx-auto grid max-w-vitrine items-center gap-12 px-6 py-24 sm:px-12 sm:py-32 lg:grid-cols-2 lg:gap-16 lg:px-20">
+            <div>
+              <p className="eyebrow-teal">Access &amp; Administration</p>
+              <h2 className="type-display mt-3 text-obsidian">
+                Every role, one clear doorway.
+              </h2>
+              <p className="type-body-lg mt-6 max-w-[460px] text-platinum">
+                Shoppers, brand owners, merchandisers, support staff, and platform super admins
+                each enter through dedicated, server-verified routes with strict tenant boundaries.
+              </p>
+
+              {/* Flat specification rows with tabular numerals */}
+              <dl className="mt-10 divide-y divide-hairline border-y border-hairline">
+                {architectureSpecs.map((item) => (
+                  <div
+                    key={item.label}
+                    className="flex items-baseline justify-between gap-4 py-3 text-[14px]"
+                  >
+                    <dt className="text-platinum">{item.label}</dt>
+                    <dd className="num-tabular text-right font-semibold text-obsidian">
+                      {item.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+
+              <div className="mt-10 flex flex-col gap-5 sm:flex-row sm:gap-8">
+                <InlineFeatureLink
+                  href="/login"
+                  label="User Login"
+                  sublabel="Sign in to account or brand"
+                />
+                <InlineFeatureLink
+                  href="/login?redirectTo=/admin"
+                  label="Admin Login"
+                  sublabel="Platform Super Admin console"
+                />
+              </div>
+            </div>
+
+            {/* Flat Obsidian Portal Vitrine (echoes DESIGN.md UI preview on dark stage) */}
+            <div className="rounded-[28px] bg-obsidian p-7 text-frost-white sm:p-9">
+              <div className="flex items-center justify-between border-b border-smoke pb-5">
+                <div className="flex items-center gap-2.5">
+                  <Lock className="h-4 w-4 text-halo-blue" aria-hidden="true" />
+                  <span className="text-[14px] font-semibold tracking-[-0.22px]">
+                    SHAHCART Portal Directory
+                  </span>
+                </div>
+                <span className="num-tabular text-[12px] text-platinum">
+                  5 Routes
+                </span>
+              </div>
+
+              <ul className="divide-y divide-smoke">
+                {portals.map(({ href, label, meta, role, icon: Icon }) => (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      className="group flex items-center justify-between gap-4 py-5 transition-opacity hover:opacity-80"
+                    >
+                      <div className="flex items-center gap-4">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[980px] bg-graphite text-frost-white">
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <div>
+                          <p className="text-[17px] font-semibold tracking-[-0.28px] text-frost-white">
+                            {label}
+                          </p>
+                          <p className="mt-0.5 text-[13px] text-platinum">{meta}</p>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2.5">
+                        <span className="hidden text-[10px] font-semibold tracking-[0.06em] text-platinum sm:inline">
+                          {role}
+                        </span>
+                        <ChevronRight
+                          className="h-4 w-4 text-halo-blue transition-transform group-hover:translate-x-0.5"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-4 flex items-center justify-between border-t border-smoke pt-5 text-[12px] text-platinum">
+                <span>Protected routes fail closed when auth is unconfigured.</span>
+                <Link href="/api/health" className="text-halo-blue hover:underline">
+                  /api/health
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ACT 4 — DARK CLOSING STAGE */}
+        <section className="bg-pure-black py-24 text-frost-white sm:py-32">
+          <div className="mx-auto max-w-vitrine px-6 sm:px-10">
+            <h2 className="type-display max-w-3xl text-frost-white">
+              Ready to shape your fashion storefront?
+            </h2>
+            <p className="type-body-lg mt-5 max-w-xl text-platinum">
+              Explore the complete SHAHCART interface, review honest readiness status, or sign in
+              to your user and admin portals.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <Link
+                href="/signup"
+                className="inline-flex items-center justify-center rounded-[36px] bg-apple-blue px-6 py-3 text-[14px] font-semibold tracking-[-0.22px] text-paper-white transition-colors hover:bg-[#0077ed]"
+              >
+                Create workspace
+              </Link>
+              <Link
+                href="/features"
+                className="inline-flex items-center justify-center rounded-[36px] border border-smoke px-6 py-3 text-[14px] font-semibold tracking-[-0.22px] text-frost-white transition-colors hover:bg-obsidian"
+              >
+                Explore features
+              </Link>
+            </div>
+          </div>
+        </section>
+      </main>
 
       <SiteFooter />
-    </main>
+    </div>
   );
 }

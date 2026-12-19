@@ -1,28 +1,75 @@
+import Link from "next/link";
 import { MarketingPage, TextLink } from "@/components/marketing/site-shell";
 
 const steps = [
-  ["01", "Create an account", "Authentication is handled through the app’s Supabase integration. Hosted authentication and complete account workflows still need end-to-end verification."],
-  ["02", "Set up a brand workspace", "A workspace needs tenant and membership records plus server-side access checks. Those public application tables are not present in the inspected hosted schema, so this step is not production-ready."],
-  ["03", "Prepare your real catalog", "The product interface is being prepared for genuine product details and image references. No demo inventory is inserted; imports should begin only after approved schema and storage setup."],
-  ["04", "Open the storefront", "Storefront browsing, native cart, and checkout depend on real hosted store, catalog, cart, and order objects. These flows must be verified after database setup."],
+  {
+    number: "01",
+    eyebrow: "Authentication",
+    title: "Create your account",
+    text: "Register through /signup or sign in via /login. Protected routes (/onboarding, /dashboard, /account, /admin) fail closed until authentication is configured and verified.",
+  },
+  {
+    number: "02",
+    eyebrow: "Onboarding",
+    title: "Launch a brand workspace",
+    text: "Create an isolated tenant store with a unique slug, currency, and automatic owner membership. Invite teammates with scoped roles: owner, admin, merchandiser, or support.",
+  },
+  {
+    number: "03",
+    eyebrow: "Catalog",
+    title: "Curate products & collections",
+    text: "Organize apparel items, collections, descriptions, and imagery inside the merchant dashboard. Designed for seamless Neon PostgreSQL and Vercel Blob attachment.",
+  },
+  {
+    number: "04",
+    eyebrow: "Storefront",
+    title: "Open your isolated storefront",
+    text: "Serve shoppers under /store/[slug] with server-verified cart pricing, atomic inventory updates, order confirmation receipts, and Super Admin platform oversight.",
+  },
 ] as const;
 
 export default function HowItWorksPage() {
   return (
-    <MarketingPage eyebrow="How it works" title="From label to storefront, one real step at a time." description="The intended journey is straightforward. Its production readiness depends on verified authentication, database, policy, and storage configuration—not on sample records.">
-      <ol className="grid gap-4 md:grid-cols-2">
-        {steps.map(([number, title, text]) => (
-          <li key={number} className="rounded-3xl border border-border/80 bg-white/75 p-6 sm:p-8">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">{number}</span>
-            <h2 className="mt-5 text-2xl">{title}</h2>
-            <p className="mt-3 text-sm leading-7 text-muted-foreground">{text}</p>
+    <MarketingPage
+      eyebrow="How it works"
+      eyebrowTone="violet"
+      title="From label to storefront, four clear stages."
+      description="Every step separates presentation from server-verified authority — keeping brand data, team permissions, and orders cleanly isolated."
+    >
+      <ol className="divide-y divide-hairline border-y border-hairline">
+        {steps.map((step) => (
+          <li
+            key={step.number}
+            className="grid gap-6 py-10 md:grid-cols-[120px_1fr] md:items-start md:gap-10"
+          >
+            <span className="num-tabular font-display text-[32px] font-semibold leading-none tracking-[-0.02em] text-obsidian">
+              {step.number}
+            </span>
+            <div className="max-w-2xl">
+              <p className="eyebrow-violet">{step.eyebrow}</p>
+              <h2 className="type-heading-lg mt-2 text-obsidian">{step.title}</h2>
+              <p className="type-body-lg mt-3 text-platinum">{step.text}</p>
+            </div>
           </li>
         ))}
       </ol>
-      <div className="mt-8 rounded-3xl bg-primary p-6 text-primary-foreground sm:p-8">
-        <p className="eyebrow !text-primary-foreground/70">Current platform status</p>
-        <p className="mt-3 max-w-3xl text-lg leading-7">The inspected SHAHCART public schema has zero application tables and zero functions. Database setup is intentionally not being performed in this development phase.</p>
-        <div className="mt-5"><TextLink href="/features"><span className="text-primary-foreground">See feature status</span></TextLink></div>
+
+      <div className="mt-16 rounded-[28px] bg-pure-black p-8 text-frost-white sm:p-12">
+        <p className="eyebrow">Current deployment state</p>
+        <h2 className="type-heading-lg mt-3 max-w-3xl text-frost-white">
+          Public frontend &amp; middleware protection are live on Vercel. Hosted database tables and live payments remain unconfigured until attached.
+        </h2>
+        <div className="mt-7 flex flex-wrap items-center gap-5">
+          <Link
+            href="/signup"
+            className="inline-flex items-center rounded-[36px] bg-apple-blue px-5 py-2.5 text-[14px] font-semibold text-paper-white hover:bg-[#0077ed]"
+          >
+            Create workspace
+          </Link>
+          <TextLink href="/features" dark>
+            Review module status
+          </TextLink>
+        </div>
       </div>
     </MarketingPage>
   );

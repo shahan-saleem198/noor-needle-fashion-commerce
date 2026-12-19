@@ -4,66 +4,256 @@
 
 @layer base {
   :root {
-    --background: 42 27% 97%;
-    --foreground: 155 8% 14%;
-    --card: 0 0% 100%;
-    --card-foreground: 155 8% 14%;
-    --primary: 333 25% 31%;
-    --primary-foreground: 36 33% 97%;
-    --secondary: 38 24% 92%;
-    --secondary-foreground: 155 8% 18%;
-    --muted: 40 16% 93%;
-    --muted-foreground: 150 5% 43%;
-    --accent: 337 22% 94%;
-    --accent-foreground: 333 25% 29%;
-    --destructive: 0 63% 43%;
+    /* DESIGN.md — Exact CSS Custom Properties */
+    --color-obsidian: #1d1d1f;
+    --color-frost-white: #f5f5f7;
+    --color-pure-black: #000000;
+    --color-paper-white: #ffffff;
+    --color-carbon: #111111;
+    --color-platinum: #86868b;
+    --color-graphite: #333336;
+    --color-silver-mist: #cccccc;
+    --color-smoke: #424245;
+    --color-apple-blue: #0071e3;
+    --color-link-blue: #0066cc;
+    --color-halo-blue: #2997ff;
+    --color-signal-orange: #f56900;
+    --color-iris-violet: #8668ff;
+    --color-reef-teal: #00a1b3;
+
+    /* DESIGN.md — Type Scale */
+    --text-caption: 10px;
+    --leading-caption: 1.83;
+    --tracking-caption: -0.37px;
+    --text-body: 14px;
+    --leading-body: 1.43;
+    --tracking-body: -0.22px;
+    --text-heading-sm: 19px;
+    --leading-heading-sm: 1.21;
+    --tracking-heading-sm: -0.28px;
+    --text-heading: 24px;
+    --leading-heading: 1.17;
+    --tracking-heading: -0.24px;
+    --text-heading-lg: 32px;
+    --leading-heading-lg: 1.14;
+    --tracking-heading-lg: -0.32px;
+    --text-display: 56px;
+    --leading-display: 1.07;
+    --tracking-display: -0.84px;
+    --text-hero: 80px;
+    --leading-hero: 1.05;
+    --tracking-hero: -0.24px;
+
+    /* DESIGN.md — Border Radii */
+    --radius-nav: 980px;
+    --radius-pill: 980px;
+    --radius-cards: 28px;
+    --radius-links: 10px;
+    --radius-buttons: 36px;
+
+    /* Semantic light surface defaults (Paper White / Obsidian / Apple Blue) */
+    --background: 0 0% 100%;
+    --foreground: 240 3% 12%;
+    --card: 240 12% 96%;
+    --card-foreground: 240 3% 12%;
+    --primary: 210 100% 45%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 12% 96%;
+    --secondary-foreground: 240 3% 12%;
+    --muted: 240 12% 96%;
+    --muted-foreground: 240 2% 54%;
+    --accent: 240 12% 96%;
+    --accent-foreground: 240 3% 12%;
+    --destructive: 0 72% 48%;
     --destructive-foreground: 0 0% 100%;
-    --border: 36 16% 85%;
-    --input: 36 16% 82%;
-    --ring: 333 25% 38%;
-    --radius: 0.75rem;
-    --font-editorial: "Iowan Old Style", "Baskerville", "Palatino Linotype", Georgia, serif;
+    --border: 240 7% 83%;
+    --input: 240 7% 83%;
+    --ring: 210 100% 45%;
+    --radius: 28px;
+
+    --font-sf-pro-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    --font-sf-pro-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    --font-editorial: var(--font-sf-pro-display);
   }
 
-  * { @apply border-border; }
-  html { scroll-behavior: smooth; }
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sf-pro-text);
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: "ss01" on, "cv11" on;
+    font-family: var(--font-sf-pro-text);
+    letter-spacing: -0.015em;
   }
-  h1, h2, .font-editorial {
-    font-family: var(--font-editorial);
-    font-weight: 500;
-    letter-spacing: -0.035em;
+
+  h1,
+  h2,
+  h3,
+  .font-editorial,
+  .font-display {
+    font-family: var(--font-sf-pro-display);
   }
-  ::selection { background: hsl(var(--primary) / 0.16); color: hsl(var(--foreground)); }
-  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+
+  ::selection {
+    background: rgba(0, 113, 227, 0.24);
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-apple-blue);
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
-  .eyebrow { @apply text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground; }
+  /* DESIGN.md — Exact Typography Classes */
+  .type-hero {
+    font-family: var(--font-sf-pro-display);
+    font-weight: 700;
+    font-size: clamp(2.75rem, 6.2vw, 5rem);
+    line-height: 1.05;
+    letter-spacing: -0.003em;
+  }
+
+  .type-display {
+    font-family: var(--font-sf-pro-display);
+    font-weight: 700;
+    font-size: clamp(2.15rem, 4.4vw, 3.5rem);
+    line-height: 1.07;
+    letter-spacing: -0.015em;
+  }
+
+  .type-heading-lg {
+    font-family: var(--font-sf-pro-display);
+    font-weight: 600;
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    line-height: 1.14;
+    letter-spacing: -0.01em;
+  }
+
+  .type-heading {
+    font-family: var(--font-sf-pro-display);
+    font-weight: 600;
+    font-size: 1.5rem;
+    line-height: 1.17;
+    letter-spacing: -0.01em;
+  }
+
+  .type-heading-sm {
+    font-family: var(--font-sf-pro-display);
+    font-weight: 600;
+    font-size: 1.1875rem;
+    line-height: 1.21;
+    letter-spacing: -0.015em;
+  }
+
+  .type-body {
+    font-family: var(--font-sf-pro-text);
+    font-weight: 400;
+    font-size: 0.875rem;
+    line-height: 1.43;
+    letter-spacing: -0.22px;
+  }
+
+  .type-body-lg {
+    font-family: var(--font-sf-pro-text);
+    font-weight: 400;
+    font-size: 1.0625rem;
+    line-height: 1.47;
+    letter-spacing: -0.015em;
+  }
+
+  .type-caption {
+    font-family: var(--font-sf-pro-text);
+    font-size: 0.625rem;
+    line-height: 1.83;
+    letter-spacing: -0.37px;
+  }
+
+  .num-tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "numr" 1, "tnum" 1;
+  }
+
+  /* Plain-text category eyebrows — no background, border, or chip chrome */
+  .eyebrow-orange {
+    font-family: var(--font-sf-pro-text);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.19px;
+    color: var(--color-signal-orange);
+  }
+
+  .eyebrow-violet {
+    font-family: var(--font-sf-pro-text);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.19px;
+    color: var(--color-iris-violet);
+  }
+
+  .eyebrow-teal {
+    font-family: var(--font-sf-pro-text);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.19px;
+    color: var(--color-reef-teal);
+  }
+
+  .eyebrow {
+    font-family: var(--font-sf-pro-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--color-platinum);
+  }
+
+  /* Subtle dark-to-carbon transition — the only gradient permitted by DESIGN.md */
+  .stage-gradient {
+    background: linear-gradient(180deg, #000000 0%, #111111 100%);
+  }
+
   .editorial-panel {
-    background:
-      radial-gradient(ellipse at 12% 10%, hsl(36 38% 91% / 0.72), transparent 42%),
-      linear-gradient(145deg, hsl(40 30% 97%), hsl(35 26% 91%));
+    background: var(--color-obsidian);
+    color: var(--color-frost-white);
+  }
+
+  .dark-stage {
+    --background: 0 0% 0%;
+    --foreground: 240 12% 96%;
+    --card: 240 3% 12%;
+    --card-foreground: 240 12% 96%;
+    --secondary: 240 3% 21%;
+    --secondary-foreground: 240 12% 96%;
+    --muted: 240 3% 12%;
+    --muted-foreground: 240 2% 54%;
+    --border: 240 2% 26%;
+    --input: 240 2% 26%;
+    background-color: var(--color-pure-black);
+    color: var(--color-frost-white);
   }
 }
 
-/* NOOR & NEEDLE - Storefront Luxury Theme */
+/* Tenant storefront baseline (kept monochrome obsidian/white unless brand overrides) */
 .storefront-theme {
-  --background: 40 33% 97%;
-  --foreground: 345 18% 12%;
-  --card: 0 0% 100%;
-  --card-foreground: 345 18% 12%;
-  --primary: 342 62% 25%;
-  --primary-foreground: 40 33% 97%;
-  --secondary: 35 22% 92%;
-  --secondary-foreground: 345 18% 16%;
-  --muted: 36 18% 93%;
-  --muted-foreground: 345 7% 42%;
-  --accent: 342 28% 93%;
-  --accent-foreground: 342 62% 25%;
-  --border: 35 15% 85%;
-  --input: 35 15% 80%;
-  --ring: 342 62% 32%;
+  --background: 0 0% 100%;
+  --foreground: 240 3% 12%;
+  --card: 240 12% 96%;
+  --card-foreground: 240 3% 12%;
+  --primary: 210 100% 45%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 12% 96%;
+  --secondary-foreground: 240 3% 12%;
+  --muted: 240 12% 96%;
+  --muted-foreground: 240 2% 54%;
+  --accent: 240 12% 96%;
+  --accent-foreground: 240 3% 12%;
+  --border: 240 7% 83%;
+  --input: 240 7% 83%;
+  --ring: 210 100% 45%;
 }
