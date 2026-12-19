@@ -1,5 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, ChevronRight, Lock, Menu, Shield, User } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Menu, Shield, ShoppingBag, Store, User } from "lucide-react";
 import type { ReactNode } from "react";
 
 const primaryLinks = [
@@ -8,186 +9,200 @@ const primaryLinks = [
   ["About", "/about"],
   ["Pricing", "/pricing"],
   ["FAQ", "/faq"],
-  ["Contact", "/contact"],
 ] as const;
 
-export function BrandGlyph({ className = "h-4 w-4" }: { className?: string }) {
+export function BrandLogo({
+  className = "h-6 w-auto",
+  priority = false,
+}: {
+  className?: string;
+  priority?: boolean;
+}) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
+    <Image
+      src="/images/shahcart-logo.png"
+      alt="SHAHCART"
+      width={648}
+      height={134}
+      priority={priority}
       className={className}
-    >
-      <path
-        d="M5 7.5L12 3L19 7.5V16.5L12 21L5 16.5V7.5Z"
-        stroke="currentColor"
-        strokeWidth="1.75"
-      />
-      <path
-        d="M9.5 10.5C9.5 9.1 10.6 8 12 8C13.4 8 14.5 9.1 14.5 10.5C14.5 12.2 12 12.6 12 14.5V15.5"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-      />
-    </svg>
+    />
   );
 }
 
-export function PromoBanner() {
-  return (
-    <div className="bg-obsidian text-frost-white">
-      <div className="mx-auto flex max-w-vitrine items-center justify-center gap-1.5 px-5 py-2 text-center text-[12px] font-normal leading-[1.33] tracking-[-0.12px]">
-        <span className="text-frost-white/90">
-          SHAHCART — Multi-Tenant AI Fashion Commerce SaaS. Platform live on Next.js 15 &amp; Vercel.
-        </span>
-        <Link
-          href="/how-it-works"
-          className="inline-flex shrink-0 items-center text-halo-blue hover:underline"
-        >
-          See architecture
-          <ChevronRight className="ml-0.5 h-3 w-3" aria-hidden="true" />
-        </Link>
-      </div>
-    </div>
-  );
+export function BrandGlyph({ className = "h-6 w-auto" }: { className?: string }) {
+  return <BrandLogo className={className} />;
 }
 
 export function SiteHeader() {
   return (
-    <>
-      <PromoBanner />
-      <header className="sticky top-0 z-50 w-full bg-pure-black/80 px-4 py-2.5 backdrop-blur-xl sm:px-6">
-        <div className="mx-auto flex max-w-vitrine items-center justify-between gap-3 rounded-[980px] border border-smoke/70 bg-pure-black/90 px-4 py-2 sm:px-5">
+    <header className="sticky top-0 z-50 w-full bg-pure-black/85 px-4 py-3 backdrop-blur-xl sm:px-6">
+      <div className="mx-auto flex max-w-vitrine items-center justify-between gap-3 rounded-[980px] border border-smoke/70 bg-pure-black/95 px-4 py-2 sm:px-6">
+        <Link
+          href="/"
+          className="flex shrink-0 items-center transition-opacity hover:opacity-85"
+          aria-label="SHAHCART home"
+        >
+          <BrandLogo className="h-[22px] w-auto sm:h-[26px]" priority />
+        </Link>
+
+        <nav
+          className="hidden items-center gap-7 lg:flex"
+          aria-label="Primary navigation"
+        >
+          {primaryLinks.map(([label, href]) => (
+            <Link
+              key={href}
+              href={href}
+              className="text-[12px] font-normal leading-none tracking-[-0.12px] text-frost-white/80 transition-colors hover:text-frost-white"
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="hidden items-center gap-2.5 sm:flex">
           <Link
-            href="/"
-            className="flex shrink-0 items-center gap-2 text-frost-white transition-opacity hover:opacity-80"
-            aria-label="SHAHCART home"
+            href="/login"
+            className="inline-flex items-center gap-1.5 rounded-[980px] px-3.5 py-1.5 text-[12px] font-normal text-frost-white/85 transition-colors hover:bg-graphite hover:text-frost-white"
           >
-            <BrandGlyph className="h-[18px] w-[18px]" />
-            <span className="font-display text-[13px] font-semibold tracking-[0.06em]">
-              SHAHCART
-            </span>
+            <User className="h-3.5 w-3.5" aria-hidden="true" />
+            User Login
           </Link>
 
+          {/* Sign up pill dropdown with Merchant, Shopper & Admin options */}
+          <details className="group relative">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-[36px] bg-apple-blue px-4 py-1.5 text-[12px] font-semibold tracking-[-0.12px] text-paper-white transition-colors marker:hidden hover:bg-[#0077ed]">
+              Sign up
+              <ChevronDown
+                className="h-3.5 w-3.5 transition-transform group-open:rotate-180"
+                aria-hidden="true"
+              />
+            </summary>
+            <div
+              role="menu"
+              aria-label="Choose account type"
+              className="absolute right-0 top-11 z-50 w-64 rounded-[28px] border border-smoke bg-obsidian p-2.5 text-frost-white"
+            >
+              <Link
+                href="/signup"
+                role="menuitem"
+                className="flex items-start gap-3 rounded-[10px] px-3.5 py-3 transition-colors hover:bg-graphite"
+              >
+                <Store className="mt-0.5 h-4 w-4 shrink-0 text-signal-orange" aria-hidden="true" />
+                <span>
+                  <span className="block text-[13px] font-semibold text-frost-white">
+                    Merchant
+                  </span>
+                  <span className="block text-[11px] text-platinum">
+                    Launch &amp; manage a brand store
+                  </span>
+                </span>
+              </Link>
+              <Link
+                href="/signup?redirectTo=/account"
+                role="menuitem"
+                className="flex items-start gap-3 rounded-[10px] px-3.5 py-3 transition-colors hover:bg-graphite"
+              >
+                <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-iris-violet" aria-hidden="true" />
+                <span>
+                  <span className="block text-[13px] font-semibold text-frost-white">
+                    Shopper
+                  </span>
+                  <span className="block text-[11px] text-platinum">
+                    Browse stores &amp; track orders
+                  </span>
+                </span>
+              </Link>
+              <div className="my-1.5 border-t border-smoke/70" />
+              <Link
+                href="/login?redirectTo=/admin"
+                role="menuitem"
+                className="flex items-start gap-3 rounded-[10px] px-3.5 py-3 transition-colors hover:bg-graphite"
+              >
+                <Shield className="mt-0.5 h-4 w-4 shrink-0 text-reef-teal" aria-hidden="true" />
+                <span>
+                  <span className="block text-[13px] font-semibold text-frost-white">
+                    Admin
+                  </span>
+                  <span className="block text-[11px] text-platinum">
+                    Platform administrator access
+                  </span>
+                </span>
+              </Link>
+            </div>
+          </details>
+        </div>
+
+        <details className="relative lg:hidden">
+          <summary
+            aria-label="Toggle navigation menu"
+            className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-[980px] border border-smoke text-frost-white marker:hidden hover:bg-graphite"
+          >
+            <Menu className="h-4 w-4" aria-hidden="true" />
+          </summary>
           <nav
-            className="hidden items-center gap-6 lg:flex"
-            aria-label="Primary navigation"
+            aria-label="Mobile navigation"
+            className="absolute right-0 top-11 z-50 grid w-64 gap-1 rounded-[28px] border border-smoke bg-obsidian p-4 text-frost-white"
           >
             {primaryLinks.map(([label, href]) => (
               <Link
                 key={href}
                 href={href}
-                className="text-[12px] font-normal leading-none tracking-[-0.12px] text-frost-white/80 transition-colors hover:text-frost-white"
+                className="rounded-[10px] px-3 py-2.5 text-[14px] text-frost-white/85 hover:bg-graphite hover:text-frost-white"
               >
                 {label}
               </Link>
             ))}
-          </nav>
-
-          <div className="hidden items-center gap-2 sm:flex">
+            <div className="my-2 border-t border-smoke" />
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 rounded-[980px] px-3 py-1.5 text-[12px] font-normal text-frost-white/85 transition-colors hover:bg-graphite hover:text-frost-white"
+              className="flex items-center gap-2 rounded-[10px] px-3 py-2.5 text-[14px] text-frost-white hover:bg-graphite"
             >
-              <User className="h-3.5 w-3.5" aria-hidden="true" />
+              <User className="h-4 w-4" aria-hidden="true" />
               User Login
+            </Link>
+            <p className="px-3 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-platinum">
+              Sign up as
+            </p>
+            <Link
+              href="/signup"
+              className="flex items-center gap-2 rounded-[10px] px-3 py-2.5 text-[14px] text-frost-white hover:bg-graphite"
+            >
+              <Store className="h-4 w-4 text-signal-orange" aria-hidden="true" />
+              Merchant
+            </Link>
+            <Link
+              href="/signup?redirectTo=/account"
+              className="flex items-center gap-2 rounded-[10px] px-3 py-2.5 text-[14px] text-frost-white hover:bg-graphite"
+            >
+              <ShoppingBag className="h-4 w-4 text-iris-violet" aria-hidden="true" />
+              Shopper
             </Link>
             <Link
               href="/login?redirectTo=/admin"
-              className="inline-flex items-center gap-1.5 rounded-[980px] border border-smoke px-3 py-1.5 text-[12px] font-normal text-frost-white/85 transition-colors hover:border-silver-mist hover:text-frost-white"
+              className="flex items-center gap-2 rounded-[10px] px-3 py-2.5 text-[14px] text-frost-white hover:bg-graphite"
             >
-              <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+              <Shield className="h-4 w-4 text-reef-teal" aria-hidden="true" />
               Admin
             </Link>
-            <Link
-              href="/signup"
-              className="inline-flex items-center rounded-[36px] bg-apple-blue px-3.5 py-1.5 text-[12px] font-semibold tracking-[-0.12px] text-paper-white transition-colors hover:bg-[#0077ed]"
-            >
-              Sign up
-            </Link>
-          </div>
-
-          <details className="relative lg:hidden">
-            <summary
-              aria-label="Toggle navigation menu"
-              className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-[980px] border border-smoke text-frost-white marker:hidden hover:bg-graphite"
-            >
-              <Menu className="h-4 w-4" aria-hidden="true" />
-            </summary>
-            <nav
-              aria-label="Mobile navigation"
-              className="absolute right-0 top-11 z-50 grid w-64 gap-1 rounded-[28px] border border-smoke bg-obsidian p-4 text-frost-white"
-            >
-              {primaryLinks.map(([label, href]) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className="rounded-[10px] px-3 py-2.5 text-[14px] text-frost-white/85 hover:bg-graphite hover:text-frost-white"
-                >
-                  {label}
-                </Link>
-              ))}
-              <div className="my-2 border-t border-smoke" />
-              <Link
-                href="/login"
-                className="flex items-center gap-2 rounded-[10px] px-3 py-2.5 text-[14px] text-frost-white hover:bg-graphite"
-              >
-                <User className="h-4 w-4" aria-hidden="true" />
-                User Login
-              </Link>
-              <Link
-                href="/login?redirectTo=/admin"
-                className="flex items-center gap-2 rounded-[10px] px-3 py-2.5 text-[14px] text-frost-white hover:bg-graphite"
-              >
-                <Shield className="h-4 w-4" aria-hidden="true" />
-                Admin Login
-              </Link>
-              <Link
-                href="/onboarding"
-                className="flex items-center gap-2 rounded-[10px] px-3 py-2.5 text-[14px] text-halo-blue hover:bg-graphite"
-              >
-                <Lock className="h-4 w-4" aria-hidden="true" />
-                Merchant Onboarding
-              </Link>
-              <Link
-                href="/signup"
-                className="mt-2 rounded-[36px] bg-apple-blue px-4 py-2.5 text-center text-[14px] font-semibold text-paper-white"
-              >
-                Create workspace
-              </Link>
-            </nav>
-          </details>
-        </div>
-      </header>
-    </>
+          </nav>
+        </details>
+      </div>
+    </header>
   );
 }
 
 export function SiteFooter() {
   return (
     <footer className="border-t border-smoke/50 bg-pure-black text-platinum">
-      <div className="mx-auto max-w-vitrine px-6 py-16 sm:px-10">
-        <div className="mb-10 border-b border-smoke/50 pb-8 text-[12px] leading-[1.6] tracking-[-0.12px] text-platinum">
-          <p>
-            1. SHAHCART is an active multi-tenant fashion commerce SaaS platform built on Next.js 15,
-            React 19, TypeScript, and PostgreSQL. Hosted database persistence, direct object storage,
-            live payment processing, and conversational AI stylist tool calling are clearly flagged
-            by readiness state across every screen.
-          </p>
-          <p className="mt-2">
-            2. User Login (`/login`), Customer Account (`/account`), Merchant Dashboard (`/onboarding`),
-            and Platform Super Admin (`/admin`) enforce server-side session verification and
-            fail-closed route protection.
-          </p>
-        </div>
-
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mx-auto max-w-vitrine px-6 py-14 sm:px-10">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <h3 className="text-[12px] font-semibold text-frost-white">Platform</h3>
             <ul className="mt-4 space-y-2.5 text-[12px]">
               <li><Link href="/" className="hover:text-frost-white">Overview</Link></li>
-              <li><Link href="/features" className="hover:text-frost-white">Features &amp; Capabilities</Link></li>
+              <li><Link href="/features" className="hover:text-frost-white">Features</Link></li>
               <li><Link href="/how-it-works" className="hover:text-frost-white">How It Works</Link></li>
               <li><Link href="/pricing" className="hover:text-frost-white">Pricing</Link></li>
               <li><Link href="/faq" className="hover:text-frost-white">FAQ</Link></li>
@@ -195,44 +210,31 @@ export function SiteFooter() {
           </div>
 
           <div>
-            <h3 className="text-[12px] font-semibold text-frost-white">Access &amp; Logins</h3>
+            <h3 className="text-[12px] font-semibold text-frost-white">Accounts</h3>
             <ul className="mt-4 space-y-2.5 text-[12px]">
               <li><Link href="/login" className="hover:text-frost-white">User Login</Link></li>
-              <li><Link href="/signup" className="hover:text-frost-white">Create Account</Link></li>
-              <li><Link href="/forgot-password" className="hover:text-frost-white">Forgot Password</Link></li>
-              <li><Link href="/account" className="hover:text-frost-white">Customer Account</Link></li>
-              <li><Link href="/onboarding" className="hover:text-frost-white">Merchant Workspace</Link></li>
+              <li><Link href="/signup" className="hover:text-frost-white">Merchant Sign Up</Link></li>
+              <li><Link href="/signup?redirectTo=/account" className="hover:text-frost-white">Shopper Sign Up</Link></li>
+              <li><Link href="/login?redirectTo=/admin" className="hover:text-frost-white">Admin Access</Link></li>
+              <li><Link href="/forgot-password" className="hover:text-frost-white">Reset Password</Link></li>
             </ul>
           </div>
 
           <div>
-            <h3 className="text-[12px] font-semibold text-frost-white">Administration</h3>
-            <ul className="mt-4 space-y-2.5 text-[12px]">
-              <li><Link href="/login?redirectTo=/admin" className="hover:text-frost-white">Platform Admin Login</Link></li>
-              <li><Link href="/admin" className="hover:text-frost-white">Super Admin Console</Link></li>
-              <li><Link href="/admin/tenants" className="hover:text-frost-white">Tenants Directory</Link></li>
-              <li><Link href="/admin/users" className="hover:text-frost-white">Users &amp; Roles</Link></li>
-              <li><Link href="/admin/config" className="hover:text-frost-white">Integration Status</Link></li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-[12px] font-semibold text-frost-white">Company &amp; Legal</h3>
+            <h3 className="text-[12px] font-semibold text-frost-white">Company</h3>
             <ul className="mt-4 space-y-2.5 text-[12px]">
               <li><Link href="/about" className="hover:text-frost-white">About SHAHCART</Link></li>
-              <li><Link href="/contact" className="hover:text-frost-white">Contact</Link></li>
+              <li><Link href="/store/noor-needle" className="hover:text-frost-white">Demo Storefront</Link></li>
               <li><Link href="/privacy" className="hover:text-frost-white">Privacy Policy</Link></li>
               <li><Link href="/terms" className="hover:text-frost-white">Terms of Service</Link></li>
-              <li><Link href="/api/health" className="hover:text-frost-white">System Health JSON</Link></li>
             </ul>
           </div>
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-smoke/50 pt-6 text-[12px] sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2 text-frost-white">
-            <BrandGlyph className="h-4 w-4" />
-            <span className="font-semibold tracking-[0.04em]">SHAHCART</span>
-            <span className="text-platinum">— Your Brand. Your Store. Your Empire.</span>
+          <div className="flex items-center gap-3">
+            <BrandLogo className="h-5 w-auto" />
+            <span className="text-platinum">Your Brand. Your Store. Your Empire.</span>
           </div>
           <p className="num-tabular text-platinum">
             © {new Date().getFullYear()} SHAHCART. All rights reserved.
@@ -310,7 +312,6 @@ export function MarketingPage({
     <div className="min-h-screen bg-paper-white text-obsidian">
       <SiteHeader />
       <main>
-        {/* Dark gallery opener following DESIGN.md cadence */}
         <section className="stage-gradient text-frost-white">
           <div className="mx-auto max-w-vitrine px-6 py-20 sm:px-10 sm:py-28">
             <p className={eyebrowClass}>{eyebrow}</p>
@@ -319,7 +320,6 @@ export function MarketingPage({
           </div>
         </section>
 
-        {/* Crisp Paper White detail band */}
         <section className="bg-paper-white">
           <div className="mx-auto max-w-vitrine px-6 py-20 sm:px-10 sm:py-24">
             {children}

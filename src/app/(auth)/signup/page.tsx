@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Shield, ShoppingBag, Store } from "lucide-react";
 import { AuthForm } from "@/components/auth/auth-form";
-import { BrandGlyph } from "@/components/marketing/site-shell";
+import { BrandLogo } from "@/components/marketing/site-shell";
 
 export const dynamic = "force-dynamic";
 
@@ -38,12 +38,10 @@ export default async function SignUpPage({ searchParams }: SignUpPageProps) {
           <div className="relative z-10 flex items-center justify-between gap-4">
             <Link
               href="/"
-              className="inline-flex items-center gap-2.5 text-frost-white transition-opacity hover:opacity-80"
+              className="inline-flex items-center transition-opacity hover:opacity-85"
+              aria-label="SHAHCART home"
             >
-              <BrandGlyph className="h-[18px] w-[18px]" />
-              <span className="font-display text-[13px] font-semibold tracking-[0.06em]">
-                SHAHCART
-              </span>
+              <BrandLogo className="h-6 w-auto" priority />
             </Link>
             <Link
               href="/"
@@ -63,12 +61,12 @@ export default async function SignUpPage({ searchParams }: SignUpPageProps) {
             </h1>
             <p className="type-body-lg mt-4 max-w-md text-frost-white/75">
               Create your account to launch an isolated fashion storefront, invite your team with
-              RBAC permissions, or track verified orders across SHAHCART stores.
+              roles, or track verified orders across SHAHCART stores.
             </p>
           </div>
 
           <p className="relative z-10 mt-10 hidden text-[12px] tracking-[-0.12px] text-platinum lg:block">
-            Multi-tenant workspace isolation enforced at the application and database layers.
+            Multi-tenant workspace isolation built in from day one.
           </p>
         </section>
 
@@ -77,27 +75,36 @@ export default async function SignUpPage({ searchParams }: SignUpPageProps) {
           <div className="mx-auto w-full max-w-md">
             <nav
               aria-label="Account type"
-              className="mb-10 grid grid-cols-2 gap-1 rounded-[980px] border border-hairline bg-frost-white p-1"
+              className="mb-10 grid grid-cols-3 gap-1 rounded-[980px] border border-hairline bg-frost-white p-1"
             >
               <Link
                 href="/signup"
-                className={`inline-flex items-center justify-center rounded-[980px] px-3 py-2 text-[12px] font-semibold transition-colors ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-[980px] px-3 py-2 text-[12px] font-semibold transition-colors ${
                   !isCustomer
                     ? "bg-obsidian text-frost-white"
                     : "text-obsidian/70 hover:text-obsidian"
                 }`}
               >
-                Brand Owner
+                <Store className="h-3.5 w-3.5" aria-hidden="true" />
+                Merchant
               </Link>
               <Link
                 href="/signup?redirectTo=/account"
-                className={`inline-flex items-center justify-center rounded-[980px] px-3 py-2 text-[12px] font-semibold transition-colors ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-[980px] px-3 py-2 text-[12px] font-semibold transition-colors ${
                   isCustomer
                     ? "bg-obsidian text-frost-white"
                     : "text-obsidian/70 hover:text-obsidian"
                 }`}
               >
+                <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
                 Shopper
+              </Link>
+              <Link
+                href="/login?redirectTo=/admin"
+                className="inline-flex items-center justify-center gap-1.5 rounded-[980px] px-3 py-2 text-[12px] font-semibold text-obsidian/70 transition-colors hover:text-obsidian"
+              >
+                <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                Admin
               </Link>
             </nav>
 

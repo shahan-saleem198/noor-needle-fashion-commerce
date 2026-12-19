@@ -1,30 +1,55 @@
 import Link from "next/link";
+import { Check, LayoutGrid, Store, UserPlus, Wallet } from "lucide-react";
 import { MarketingPage, TextLink } from "@/components/marketing/site-shell";
 
 const steps = [
   {
     number: "01",
-    eyebrow: "Authentication",
+    eyebrow: "Account",
+    tone: "eyebrow-orange",
     title: "Create your account",
-    text: "Register through /signup or sign in via /login. Protected routes (/onboarding, /dashboard, /account, /admin) fail closed until authentication is configured and verified.",
+    icon: UserPlus,
+    points: [
+      "Sign up as a Merchant or Shopper",
+      "Fast, secure email sign-in",
+      "Instant access to your dashboard",
+    ],
   },
   {
     number: "02",
-    eyebrow: "Onboarding",
-    title: "Launch a brand workspace",
-    text: "Create an isolated tenant store with a unique slug, currency, and automatic owner membership. Invite teammates with scoped roles: owner, admin, merchandiser, or support.",
+    eyebrow: "Workspace",
+    tone: "eyebrow-violet",
+    title: "Launch your brand store",
+    icon: Store,
+    points: [
+      "Pick a unique store name & currency",
+      "Customize colors & storefront look",
+      "Invite team members with roles",
+    ],
   },
   {
     number: "03",
     eyebrow: "Catalog",
-    title: "Curate products & collections",
-    text: "Organize apparel items, collections, descriptions, and imagery inside the merchant dashboard. Designed for seamless Neon PostgreSQL and Vercel Blob attachment.",
+    tone: "eyebrow-teal",
+    title: "Add products & lookbooks",
+    icon: LayoutGrid,
+    points: [
+      "Upload crisp product photography",
+      "Group items into seasonal collections",
+      "Track stock counts effortlessly",
+    ],
   },
   {
     number: "04",
     eyebrow: "Storefront",
-    title: "Open your isolated storefront",
-    text: "Serve shoppers under /store/[slug] with server-verified cart pricing, atomic inventory updates, order confirmation receipts, and Super Admin platform oversight.",
+    tone: "eyebrow-orange",
+    title: "Welcome your shoppers",
+    icon: Wallet,
+    points: [
+      "Share your live storefront link",
+      "Smooth bag & checkout experience",
+      "Manage orders in one clear view",
+    ],
   },
 ] as const;
 
@@ -33,41 +58,68 @@ export default function HowItWorksPage() {
     <MarketingPage
       eyebrow="How it works"
       eyebrowTone="violet"
-      title="From label to storefront, four clear stages."
-      description="Every step separates presentation from server-verified authority — keeping brand data, team permissions, and orders cleanly isolated."
+      title="From label to storefront in four simple steps."
+      description="No complicated setup. Create your space, curate your collection, and start selling your fashion brand online."
     >
-      <ol className="divide-y divide-hairline border-y border-hairline">
-        {steps.map((step) => (
-          <li
-            key={step.number}
-            className="grid gap-6 py-10 md:grid-cols-[120px_1fr] md:items-start md:gap-10"
-          >
-            <span className="num-tabular font-display text-[32px] font-semibold leading-none tracking-[-0.02em] text-obsidian">
-              {step.number}
-            </span>
-            <div className="max-w-2xl">
-              <p className="eyebrow-violet">{step.eyebrow}</p>
-              <h2 className="type-heading-lg mt-2 text-obsidian">{step.title}</h2>
-              <p className="type-body-lg mt-3 text-platinum">{step.text}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
+      <div className="grid gap-6 md:grid-cols-2">
+        {steps.map((step) => {
+          const Icon = step.icon;
+          return (
+            <article
+              key={step.number}
+              className="group flex h-full flex-col rounded-[28px] border border-hairline bg-frost-white p-7 transition-all duration-200 hover:-translate-y-1 hover:border-obsidian hover:bg-obsidian hover:text-frost-white sm:p-9"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className="num-tabular font-display text-[32px] font-semibold leading-none tracking-[-0.02em] text-obsidian transition-colors group-hover:text-frost-white">
+                    {step.number}
+                  </span>
+                  <p className={`${step.tone} mt-2`}>{step.eyebrow}</p>
+                </div>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[980px] border border-hairline bg-paper-white text-obsidian transition-colors group-hover:border-smoke group-hover:bg-graphite group-hover:text-frost-white">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+              </div>
 
-      <div className="mt-16 rounded-[28px] bg-pure-black p-8 text-frost-white sm:p-12">
-        <p className="eyebrow">Current deployment state</p>
-        <h2 className="type-heading-lg mt-3 max-w-3xl text-frost-white">
-          Public frontend &amp; middleware protection are live on Vercel. Hosted database tables and live payments remain unconfigured until attached.
-        </h2>
-        <div className="mt-7 flex flex-wrap items-center gap-5">
+              <h2 className="type-heading-lg mt-6 text-obsidian transition-colors group-hover:text-frost-white">
+                {step.title}
+              </h2>
+
+              <ul className="mt-5 space-y-2.5">
+                {step.points.map((point) => (
+                  <li
+                    key={point}
+                    className="flex items-start gap-2.5 text-[14px] leading-[1.45] tracking-[-0.22px] text-obsidian/80 transition-colors group-hover:text-frost-white/85"
+                  >
+                    <Check
+                      className="mt-0.5 h-4 w-4 shrink-0 text-apple-blue transition-colors group-hover:text-halo-blue"
+                      aria-hidden="true"
+                    />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          );
+        })}
+      </div>
+
+      <div className="mt-14 flex flex-col items-start justify-between gap-6 rounded-[28px] bg-pure-black p-8 text-frost-white sm:flex-row sm:items-center sm:p-12">
+        <div>
+          <p className="eyebrow">Get started</p>
+          <h2 className="type-heading-lg mt-2 max-w-2xl text-frost-white">
+            See SHAHCART in action or create your own workspace.
+          </h2>
+        </div>
+        <div className="flex flex-wrap items-center gap-5">
           <Link
             href="/signup"
-            className="inline-flex items-center rounded-[36px] bg-apple-blue px-5 py-2.5 text-[14px] font-semibold text-paper-white hover:bg-[#0077ed]"
+            className="inline-flex items-center rounded-[36px] bg-apple-blue px-6 py-3 text-[14px] font-semibold text-paper-white hover:bg-[#0077ed]"
           >
             Create workspace
           </Link>
-          <TextLink href="/features" dark>
-            Review module status
+          <TextLink href="/store/noor-needle" dark>
+            View demo store
           </TextLink>
         </div>
       </div>

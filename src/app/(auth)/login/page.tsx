@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, Shield, ShoppingBag, User } from "lucide-react";
 import { AuthForm } from "@/components/auth/auth-form";
-import { BrandGlyph } from "@/components/marketing/site-shell";
+import { BrandLogo } from "@/components/marketing/site-shell";
 
 export const dynamic = "force-dynamic";
 
@@ -40,12 +40,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <div className="relative z-10 flex items-center justify-between gap-4">
             <Link
               href="/"
-              className="inline-flex items-center gap-2.5 text-frost-white transition-opacity hover:opacity-80"
+              className="inline-flex items-center transition-opacity hover:opacity-85"
+              aria-label="SHAHCART home"
             >
-              <BrandGlyph className="h-[18px] w-[18px]" />
-              <span className="font-display text-[13px] font-semibold tracking-[0.06em]">
-                SHAHCART
-              </span>
+              <BrandLogo className="h-6 w-auto" priority />
             </Link>
             <Link
               href="/"

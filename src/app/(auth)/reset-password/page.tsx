@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { updatePasswordAction, type AuthActionState } from "@/app/(auth)/actions";
-import { BrandGlyph } from "@/components/marketing/site-shell";
+import { BrandLogo } from "@/components/marketing/site-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,11 +17,8 @@ export default function ResetPasswordPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-pure-black px-5 py-12 text-frost-white">
       <div className="mb-8 flex w-full max-w-md items-center justify-between">
-        <Link href="/" className="inline-flex items-center gap-2 text-frost-white hover:opacity-80">
-          <BrandGlyph className="h-[18px] w-[18px]" />
-          <span className="font-display text-[13px] font-semibold tracking-[0.06em]">
-            SHAHCART
-          </span>
+        <Link href="/" className="inline-flex items-center transition-opacity hover:opacity-85" aria-label="SHAHCART home">
+          <BrandLogo className="h-6 w-auto" priority />
         </Link>
         <Link
           href="/login"
