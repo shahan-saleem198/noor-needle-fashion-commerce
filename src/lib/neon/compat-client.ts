@@ -54,8 +54,7 @@ type QueryResult<T = unknown> = {
 };
 
 interface FilterClause {
-  sql: (nextIdx: () => string) => string;
-  values: unknown[];
+  sql: (addParam: (value: unknown) => string) => string;
 }
 
 interface OrderSpec {
@@ -138,9 +137,8 @@ function parseOrFilter(expr: string): FilterClause[] {
   if (subClauses.length === 0) return [];
   return [
     {
-      values,
-      sql: (nextIdx) => {
-        const placeholders = values.map(() => nextIdx());
+      sql: (addParam) => {
+        const placeholders = values.map((v) => addParam(v));
         const combined = subClauses.map((clause) =>
           clause.replace(/__PH_(\d+)__/g, (_m, i) => placeholders[Number(i)] ?? "$1"),
         );
@@ -279,8 +277,7 @@ class NeonQueryBuilder implements PromiseLike<QueryResult> {
   eq(col: string, val: unknown): this {
     assertIdent(col);
     this.filters.push({
-      values: [val],
-      sql: (nextIdx) => `"${col}" = ${nextIdx()}`,
+      sql: (addParam) => `"${col}" = ${addParam(val)}`,
     });
     return this;
   }
@@ -288,8 +285,7 @@ class NeonQueryBuilder implements PromiseLike<QueryResult> {
   neq(col: string, val: unknown): this {
     assertIdent(col);
     this.filters.push({
-      values: [val],
-      sql: (nextIdx) => `"${col}" <> ${nextIdx()}`,
+      sql: (addParam) => `"${col}" <> ${addParam(val)}`,
     });
     return this;
   }
@@ -297,8 +293,7 @@ class NeonQueryBuilder implements PromiseLike<QueryResult> {
   gt(col: string, val: unknown): this {
     assertIdent(col);
     this.filters.push({
-      values: [val],
-      sql: (nextIdx) => `"${col}" > ${nextIdx()}`,
+      sql: (addParam) => `"${col}" > ${addParam(val)}`,
     });
     return this;
   }
@@ -306,8 +301,7 @@ class NeonQueryBuilder implements PromiseLike<QueryResult> {
   gte(col: string, val: unknown): this {
     assertIdent(col);
     this.filters.push({
-      values: [val],
-      sql: (nextIdx) => `"${col}" >= ${nextIdx()}`,
+      sql: (addParam) => `"${col}" >= ${addParam(val)}`,
     });
     return this;
   }
@@ -315,8 +309,7 @@ class NeonQueryBuilder implements PromiseLike<QueryResult> {
   lt(col: string, val: unknown): this {
     assertIdent(col);
     this.filters.push({
-      values: [val],
-      sql: (nextIdx) => `"${col}" < ${nextIdx()}`,
+      sql: (addParam) => `"${col}" < ${addParam(val)}`,
     });
     return this;
   }
@@ -324,8 +317,7 @@ class NeonQueryBuilder implements PromiseLike<QueryResult> {
   lte(col: string, val: unknown): this {
     assertIdent(col);
     this.filters.push({
-      values: [val],
-      sql: (nextIdx) => `"${col}" <= ${nextIdx()}`,
+      sql: (addParam) => `"${col}" <= ${addParam(val)}`,
     });
     return this;
   }
@@ -333,7 +325,6 @@ class NeonQueryBuilder implements PromiseLike<QueryResult> {
   is(col: string, val: null | boolean): this {
     assertIdent(col);
     this.filters.push({
-      values: [],
       sql: () =>
         val === null ? `"${col}" IS NULL` : `"${col}" IS ${val ? "TRUE" : "FALSE"}`,
     });
@@ -343,8 +334,7 @@ class NeonQueryBuilder implements PromiseLike<QueryResult> {
   ilike(col: string, val: string): this {
     assertIdent(col);
     this.filters.push({
-      values: [val],
-      sql: (nextIdx) => `"${col}" ILIKE ${nextIdx()}`,
+      sql: (addParam) => `"${col}" ILIKE ${addParam(val)}`,
     });
     return this;
   }
@@ -352,12 +342,11 @@ class NeonQueryBuilder implements PromiseLike<QueryResult> {
   in(col: string, vals: readonly unknown[]): this {
     assertIdent(col);
     if (vals.length === 0) {
-      this.filters.push({ values: [], sql: () => "FALSE" });
+      this.filters.push({ sql: () => "FALSE" });
       return this;
     }
     this.filters.push({
-      values: [...vals],
-      sql: (nextIdx) => `"${col}" IN (${vals.map(() => nextIdx()).join(", ")})`,
+      sql: (addParam) => `"${col}" IN (${vals.map((v) => addParam(v)).join(", ")})`,
     });
     return this;
   }
@@ -394,18 +383,22 @@ class NeonQueryBuilder implements PromiseLike<QueryResult> {
     return this;
   }
 
-  private async buildWhere(params: unknown[], nextIdx: () => string): Promise<string> {
+  private async buildWhere(params: unknown[]): Promise<string> {
     const clauses: string[] = [];
+    const addParam = (value: unknown) => {
+      params.push(value);
+      return `$${params.length}`;
+    };
 
     // Enforce multi-tenant scoping on authenticated non-admin queries for tenant_memberships list
     if (this.table === "tenant_memberships" && !this.isAdmin && this.mode === "select") {
-      const hasTenantFilter = this.filters.some((f) => f.sql(() => "$?").includes('"tenant_id"'));
-      const hasUserFilter = this.filters.some((f) => f.sql(() => "$?").includes('"user_id"'));
+      const dummySql = this.filters.map((f) => f.sql(() => "$?")).join(" ");
+      const hasTenantFilter = dummySql.includes('"tenant_id"');
+      const hasUserFilter = dummySql.includes('"user_id"');
       if (!hasTenantFilter && !hasUserFilter) {
         const actorUserId = await this.getActorUserId();
         if (actorUserId) {
-          params.push(actorUserId);
-          clauses.push(`"user_id" = ${nextIdx()}`);
+          clauses.push(`"user_id" = ${addParam(actorUserId)}`);
         } else {
           clauses.push("FALSE");
         }
@@ -413,8 +406,7 @@ class NeonQueryBuilder implements PromiseLike<QueryResult> {
     }
 
     for (const f of this.filters) {
-      clauses.push(f.sql(nextIdx));
-      params.push(...f.values);
+      clauses.push(f.sql(addParam));
     }
 
     return clauses.length > 0 ? ` WHERE ${clauses.join(" AND ")}` : "";
@@ -427,8 +419,7 @@ class NeonQueryBuilder implements PromiseLike<QueryResult> {
       if (this.mode === "select") {
         const parsed = parseSelectAndEmbeds(this.table, this.selectExpr);
         const params: unknown[] = [];
-        const nextIdx = () => `$${params.length + 1}`;
-        const whereSql = await this.buildWhere(params, nextIdx);
+        const whereSql = await this.buildWhere(params);
 
         let totalCount: number | null = null;
         if (this.wantCount) {
@@ -558,7 +549,6 @@ class NeonQueryBuilder implements PromiseLike<QueryResult> {
         const obj = (this.payload ?? {}) as Record<string, unknown>;
         const cols = Object.keys(obj).filter((c) => IDENT_RE.test(c));
         const params: unknown[] = [];
-        const nextIdx = () => `$${params.length + 1}`;
         const setSql = cols
           .map((c) => {
             const raw = obj[c];
@@ -570,7 +560,7 @@ class NeonQueryBuilder implements PromiseLike<QueryResult> {
             return `"${c}" = $${params.length}`;
           })
           .join(", ");
-        const whereSql = await this.buildWhere(params, nextIdx);
+        const whereSql = await this.buildWhere(params);
         const rows = await sqlExec(
           `UPDATE public."${this.table}" SET ${setSql}${whereSql} RETURNING *`,
           params,
@@ -585,8 +575,7 @@ class NeonQueryBuilder implements PromiseLike<QueryResult> {
 
       if (this.mode === "delete") {
         const params: unknown[] = [];
-        const nextIdx = () => `$${params.length + 1}`;
-        const whereSql = await this.buildWhere(params, nextIdx);
+        const whereSql = await this.buildWhere(params);
         const rows = await sqlExec(
           `DELETE FROM public."${this.table}"${whereSql} RETURNING *`,
           params,
@@ -608,6 +597,32 @@ class NeonQueryBuilder implements PromiseLike<QueryResult> {
   }
 }
 
+const NUMERIC_COLUMNS = new Set([
+  "price",
+  "compare_at_price",
+  "subtotal",
+  "shipping_amount",
+  "tax_amount",
+  "total_amount",
+  "unit_price",
+  "line_total",
+]);
+
+function normalizeRow(row: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(row)) {
+    if (value instanceof Date) {
+      out[key] = value.toISOString();
+    } else if (NUMERIC_COLUMNS.has(key) && typeof value === "string" && value.trim() !== "") {
+      const parsed = Number(value);
+      out[key] = Number.isFinite(parsed) ? parsed : value;
+    } else {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
 export async function createNeonCompatClient(options: {
   cookies?: CookieAdapter;
   isAdmin?: boolean;
@@ -619,7 +634,7 @@ export async function createNeonCompatClient(options: {
   const sqlClient = neon(dbUrl);
   const sqlExec: SqlExecFn = async (text, values = []) => {
     const result = await sqlClient.query(text, values);
-    return result as Record<string, unknown>[];
+    return (result as Record<string, unknown>[]).map(normalizeRow);
   };
   const isAdmin = options.isAdmin === true;
   const cookieAdapter = options.cookies;
