@@ -1,7 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { sanitizeRedirectPath } from "@/lib/auth/redirects";
-import { getPublicEnv } from "@/lib/env";
+import { parsePublicEnv, type PublicEnv } from "@/lib/env";
 
 const PROTECTED_PREFIXES = ["/onboarding", "/dashboard", "/account", "/admin"];
 const AUTH_PREFIXES = ["/login", "/signup"];
@@ -19,7 +19,7 @@ function resolveCandidateTenantSlug(request: NextRequest, rootDomain: string): s
 
   const host = (request.headers.get("host") ?? "").toLowerCase();
   const normalizedRoot = rootDomain.toLowerCase();
-  if (host && host !== normalizedRoot && host.endsWith(`.${normalizedRoot}`)) {
+  if (host && normalizedRoot && host !== normalizedRoot && host.endsWith(`.${normalizedRoot}`)) {
     const subdomain = host.slice(0, -(normalizedRoot.length + 1));
     if (/^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$/.test(subdomain) && subdomain !== "www") {
       return subdomain;
@@ -29,8 +29,17 @@ function resolveCandidateTenantSlug(request: NextRequest, rootDomain: string): s
   return null;
 }
 
+function tryReadPublicEnv(): PublicEnv | null {
+  try {
+    return parsePublicEnv();
+  } catch {
+    return null;
+  }
+}
+
 export async function updateSession(request: NextRequest) {
-  const env = getPublicEnv();
+  const env = tryReadPublicEnv();
+  const rootDomain = env?.NEXT_PUBLIC_ROOT_DOMAIN ?? process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "";
 
   // Strip untrusted client-supplied tenant headers before forwarding downstream
   const sanitizedHeaders = new Headers(request.headers);
@@ -40,7 +49,7 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
-  const candidateSlug = resolveCandidateTenantSlug(request, env.NEXT_PUBLIC_ROOT_DOMAIN);
+  const candidateSlug = resolveCandidateTenantSlug(request, rootDomain);
   if (candidateSlug) {
     sanitizedHeaders.set("x-tenant-candidate-slug", candidateSlug);
   }
@@ -48,6 +57,27 @@ export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({
     request: { headers: sanitizedHeaders },
   });
+
+  const pathname = request.nextUrl.pathname;
+  const isProtected = PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const isAuthPage = AUTH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+
+  // If auth/public environment variables are not configured yet (e.g. initial deployment
+  // before backend credentials are attached), keep public routes live and fail closed on
+  // protected routes instead of throwing MIDDLEWARE_INVOCATION_FAILED.
+  if (!env) {
+    if (isProtected) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/login";
+      loginUrl.searchParams.set("redirectTo", pathname);
+      loginUrl.searchParams.set(
+        "error",
+        "Authentication service is not configured yet. Please complete backend setup.",
+      );
+      return NextResponse.redirect(loginUrl);
+    }
+    return response;
+  }
 
   const supabase = createServerClient(
     env.NEXT_PUBLIC_SUPABASE_URL,
@@ -71,13 +101,13 @@ export async function updateSession(request: NextRequest) {
   );
 
   // Always verify session via getUser() rather than trusting unverified cookie claims
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const pathname = request.nextUrl.pathname;
-  const isProtected = PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
-  const isAuthPage = AUTH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  let user = null;
+  try {
+    const result = await supabase.auth.getUser();
+    user = result.data.user;
+  } catch {
+    user = null;
+  }
 
   if (isProtected && !user) {
     const loginUrl = request.nextUrl.clone();
